@@ -5,6 +5,7 @@ import org.wpilib.epilogue.Logged;
 import org.wpilib.epilogue.Logged.Strategy;
 import org.wpilib.networktables.NetworkTableInstance;
 import org.wpilib.command3.Command;
+import org.wpilib.command3.Scheduler;
 import frc.lib.fault.FaultsTable;
 import frc.lib.fault.FaultsTable.Fault;
 import frc.lib.fault.FaultsTable.FaultType;
@@ -77,7 +78,10 @@ public abstract class AdvancedSubsystem
   public final Command fullSelfCheck() {
     return run(co -> {
           clearFaults();
-          co.await(selfCheck().until(this::hasError).withAutomaticName());
+          // fork instead of until(): this outer command runs after its child each tick, so it
+          // cancels the self check in the same tick an error is added, before the child resumes.
+          var check = co.fork(selfCheck()).getForkedCommands().get(0).command();
+          co.waitUntil(() -> hasError() || !Scheduler.getDefault().isRunning(check));
         })
         .named(getName() + " Self Check");
   }
