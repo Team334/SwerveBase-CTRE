@@ -388,12 +388,10 @@ public class VisionPoseEstimator implements AutoCloseable {
     boolean badAmbiguity = ambiguity >= VisionConstants.ambiguityThreshold;
 
     boolean outOfBounds =
-        (estimatedPose.getX() < -VisionConstants.xBoundMargin
-            || estimatedPose.getX()
-                > _poseEstimator.getFieldTags().getFieldLength() + VisionConstants.xBoundMargin
-            || estimatedPose.getY() < -VisionConstants.yBoundMargin
-            || estimatedPose.getY()
-                > _poseEstimator.getFieldTags().getFieldWidth() + VisionConstants.yBoundMargin
+        (Math.abs(estimatedPose.getX())
+                > _poseEstimator.getFieldTags().getFieldLength() / 2 + VisionConstants.xBoundMargin
+            || Math.abs(estimatedPose.getY())
+                > _poseEstimator.getFieldTags().getFieldWidth() / 2 + VisionConstants.yBoundMargin
             || estimatedPose.getZ() < -VisionConstants.zBoundMargin
             || estimatedPose.getZ() > VisionConstants.zBoundMargin);
 

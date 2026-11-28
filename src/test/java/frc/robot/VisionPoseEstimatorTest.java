@@ -35,6 +35,7 @@ public class VisionPoseEstimatorTest {
 
   private static Field _fieldLayout;
   private static List<FieldTag> _robotFrameTags;
+  private final List<VisionPoseEstimator> _extraCams = new ArrayList<>();
 
   // dummy gyro heading function for disambiguation
   private Rotation2d dummyGyroHeading(double t) {
@@ -101,7 +102,9 @@ public class VisionPoseEstimatorTest {
 
   @AfterEach
   public void close() {
-    reset(_testCam);
+    _extraCams.add(_testCam);
+    reset(_extraCams.toArray(new AutoCloseable[0]));
+    _extraCams.clear();
   }
 
   @Test
@@ -184,6 +187,50 @@ public class VisionPoseEstimatorTest {
     assertNotEquals(new int[] {0, 0, 0}, estimate.stdDevs());
   }
 
+
+  // robot at robotPose sees one purpose-built tag 1 m ahead; returns the resulting estimate
+  private VisionPoseEstimate estimateAt(Pose2d robotPose) {
+    var tagInFront =
+        new Pose3d(robotPose).transformBy(new Transform3d(1, 0, 1.2, new Rotation3d(0, 0, -Math.PI)));
+    var field =
+        makeField(
+            List.of(new FieldTag(9, tagInFront)),
+            _fieldLayout.getFieldLength(),
+            _fieldLayout.getFieldWidth());
+    var cam =
+        VisionPoseEstimator.buildFromConstants(
+            new VisionPoseEstimatorConstants(
+                "bounds-cam" + _extraCams.size(), new Transform3d(new Translation3d(0, 0, 1), new Rotation3d()), 3, 3, 5),
+            getNtInst(),
+            field,
+            this::dummyGyroHeading);
+    cam.getCameraSim().prop.setCalibError(0.01, 0.001);
+    var sim = new VisionSystemSim("");
+    sim.addCamera(cam.getCameraSim(), cam.robotToCam);
+    sim.addVisionTargets(
+        new VisionTargetSim(field.getTagPose(9).get(), TargetModel.kAprilTag36h11, 9));
+    sim.update(robotPose);
+    cam.update();
+    assertEquals(1, cam.getNewEstimates().size());
+    var estimate = cam.getNewEstimates().get(0);
+    _extraCams.add(cam);
+    return estimate;
+  }
+
+  @Test
+  public void boundsAllowNegativeCoordinatesInsideField() {
+    // Center/Red frame: the field spans [-L/2, L/2] x [-W/2, W/2], so negatives are on the field
+    assertTrue(estimateAt(new Pose2d(-2, -1, Rotation2d.ZERO)).isValid());
+  }
+
+  @Test
+  public void boundsRejectJustOutsideFieldOnNegativeSide() {
+    double x = -(_fieldLayout.getFieldLength() / 2 + VisionConstants.xBoundMargin + 0.3);
+    assertFalse(estimateAt(new Pose2d(x, 0, Rotation2d.ZERO)).isValid());
+
+    double y = -(_fieldLayout.getFieldWidth() / 2 + VisionConstants.yBoundMargin + 0.3);
+    assertFalse(estimateAt(new Pose2d(0, y, Rotation2d.ZERO)).isValid());
+  }
   @Test
   public void estimateIsInCenterRedFrame() {
     // robot sits at a known blue-frame pose; its Center/Red frame pose is what we expect back
