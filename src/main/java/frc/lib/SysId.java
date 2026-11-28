@@ -22,13 +22,13 @@ public class SysId {
   public static Command fullRoutine(String name, SysIdRoutine routine) {
     return Command.noRequirements(
             co -> {
-              co.await(routine.quasistatic(Direction.kForward));
+              co.await(routine.quasistatic(Direction.FORWARD));
               co.wait(Seconds.of(1));
-              co.await(routine.quasistatic(Direction.kReverse));
+              co.await(routine.quasistatic(Direction.REVERSE));
               co.wait(Seconds.of(1));
-              co.await(routine.dynamic(Direction.kForward));
+              co.await(routine.dynamic(Direction.FORWARD));
               co.wait(Seconds.of(1));
-              co.await(routine.dynamic(Direction.kReverse));
+              co.await(routine.dynamic(Direction.REVERSE));
             })
         .named(name + " SysId");
   }

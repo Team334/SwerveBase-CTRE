@@ -10,7 +10,7 @@ import org.wpilib.driverstation.MatchState;
 import org.wpilib.driverstation.RobotState;
 import org.wpilib.driverstation.Alliance;
 import org.wpilib.driverstation.MatchType;
-import org.wpilib.driverstation.DriverStationErrors;
+import org.wpilib.driverstation.internal.DriverStationBackend;
 import org.wpilib.system.Timer;
 import org.wpilib.simulation.DriverStationSim;
 import org.wpilib.simulation.SimHooks;
@@ -34,12 +34,12 @@ public class UnitTestingUtil {
 
   /** Sets up DS and initializes HAL with default values and asserts that it doesn't fail. */
   public static void setupTests() {
-    assert HAL.initialize(500, 0);
+    assert HAL.initialize();
 
     _ntInst = NetworkTableInstance.create();
 
     DriverStationSim.setEnabled(true);
-    DriverStation.silenceJoystickConnectionWarning(true);
+    DriverStationBackend.silenceJoystickConnectionAlert(true);
     DriverStationSim.notifyNewData();
 
     assert RobotState.isEnabled();
