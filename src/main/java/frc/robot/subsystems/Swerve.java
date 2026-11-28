@@ -5,7 +5,6 @@
 package frc.robot.subsystems;
 
 import static org.wpilib.units.Units.*;
-import static org.wpilib.command2.Commands.sequence;
 
 import choreo.trajectory.SwerveSample;
 import com.ctre.phoenix6.SignalLogger;
@@ -28,13 +27,14 @@ import org.wpilib.math.filter.SlewRateLimiter;
 import org.wpilib.math.geometry.Pose2d;
 import org.wpilib.math.geometry.Pose3d;
 import org.wpilib.math.geometry.Rotation2d;
+import org.wpilib.math.kinematics.ChassisAccelerations;
 import org.wpilib.math.kinematics.ChassisVelocities;
 import org.wpilib.math.kinematics.SwerveModulePosition;
 import org.wpilib.math.system.DCMotor;
 import org.wpilib.math.util.Units;
-import org.wpilib.networktables.DoubleArraySubscriber;
-import org.wpilib.networktables.DoubleSubscriber;
 import org.wpilib.networktables.NetworkTableInstance;
+import org.wpilib.tunable.Tunable;
+import org.wpilib.tunable.TunableDouble;
 import org.wpilib.units.measure.AngularAcceleration;
 import org.wpilib.units.measure.AngularVelocity;
 import org.wpilib.units.measure.Distance;
@@ -46,10 +46,11 @@ import org.wpilib.driverstation.DriverStationErrors;
 import org.wpilib.driverstation.Alliance;
 import org.wpilib.system.Notifier;
 import org.wpilib.system.RobotController;
-import org.wpilib.command2.Command;
-import org.wpilib.command2.Commands;
-import org.wpilib.command2.Subsystem;
-import org.wpilib.command2.sysid.SysIdRoutine;
+import org.wpilib.system.Timer;
+import org.wpilib.command3.Command;
+import org.wpilib.command3.Coroutine;
+import org.wpilib.command3.Scheduler;
+import org.wpilib.command3.sysid.SysIdRoutine;
 import frc.lib.InputStream;
 import frc.lib.SysId;
 import frc.lib.fault.FaultLogger;
@@ -66,6 +67,7 @@ import frc.robot.Constants.SwerveConstants;
 import frc.robot.Robot;
 import frc.robot.generated.TunerConstants;
 import frc.robot.generated.TunerConstants.TunerSwerveDrivetrain;
+import frc.robot.utils.FieldFrame;
 import frc.robot.utils.HolonomicController;
 import frc.robot.utils.VisionPoseEstimator;
 import frc.robot.utils.VisionPoseEstimator.VisionPoseEstimate;
@@ -76,7 +78,7 @@ import java.util.Set;
 import java.util.function.Supplier;
 import org.photonvision.simulation.VisionSystemSim;
 
-public class Swerve extends TunerSwerveDrivetrain implements Subsystem, SelfChecked {
+public class Swerve extends TunerSwerveDrivetrain implements SelfChecked {
   // teleop requests
   private final RobotCentric _robotCentricRequest = new RobotCentric();
   private final FieldCentric _fieldCentricRequest = new FieldCentric();
@@ -84,7 +86,7 @@ public class Swerve extends TunerSwerveDrivetrain implements Subsystem, SelfChec
   private final SwerveDriveBrake _brakeRequest = new SwerveDriveBrake();
 
   // auton request for choreo / pose controller
-  private final ApplyFieldSpeeds _fieldSpeedsRequest = new ApplyFieldSpeeds();
+  private final ApplyFieldVelocity _fieldSpeedsRequest = new ApplyFieldVelocity();
 
   @Logged(name = "Holonomic Controller")
   private final HolonomicController _holonomicController =
@@ -96,7 +98,7 @@ public class Swerve extends TunerSwerveDrivetrain implements Subsystem, SelfChec
   private final TimeoutLinearFilter _omegaFeedforwardFilter =
       new TimeoutLinearFilter(
           LinearFilter.singlePoleIIR(0.1, Constants.robotPeriod.in(Seconds)), 2);
-  private Rotation2d _previousRotationSetpoint = Rotation2d.kZero;
+  private Rotation2d _previousRotationSetpoint = Rotation2d.ZERO;
 
   private double _lastSimTime = 0;
   private Notifier _simNotifier;
@@ -115,23 +117,23 @@ public class Swerve extends TunerSwerveDrivetrain implements Subsystem, SelfChec
   private final SysIdRoutine _translationRoutine =
       new SysIdRoutine(
           new SysIdRoutine.Config(
-              null, // Use default ramp rate (1 V/s)
+              SysIdRoutine.Config.DEFAULT_RAMP_RATE, // Use default ramp rate (1 V/s)
               Volts.of(4), // Reduce dynamic step voltage to 4 V to prevent brownout
-              null, // Use default timeout (10 s)
+              SysIdRoutine.Config.DEFAULT_TIMEOUT, // Use default timeout (10 s)
               // Log state with SignalLogger class
               state -> SignalLogger.writeString("state", state.toString())),
-          new SysIdRoutine.Mechanism(
+          new SysIdRoutine.SysIdMechanism(
               output -> setControl(_translationCharacterization.withVolts(output)), null, this));
 
   private final SysIdRoutine _steerRoutine =
       new SysIdRoutine(
           new SysIdRoutine.Config(
-              null, // Use default ramp rate (1 V/s)
+              SysIdRoutine.Config.DEFAULT_RAMP_RATE, // Use default ramp rate (1 V/s)
               Volts.of(7), // Use dynamic voltage of 7 V
-              null, // Use default timeout (10 s)
+              SysIdRoutine.Config.DEFAULT_TIMEOUT, // Use default timeout (10 s)
               // Log state with SignalLogger class
               state -> SignalLogger.writeString("state", state.toString())),
-          new SysIdRoutine.Mechanism(
+          new SysIdRoutine.SysIdMechanism(
               volts -> setControl(_steerCharacterization.withVolts(volts)), null, this));
 
   private final SysIdRoutine _rotationRoutine =
@@ -141,10 +143,10 @@ public class Swerve extends TunerSwerveDrivetrain implements Subsystem, SelfChec
               Volts.of(Math.PI / 6).per(Second),
               /* This is in radians per second, but SysId only supports "volts" */
               Volts.of(Math.PI),
-              null, // Use default timeout (10 s)
+              SysIdRoutine.Config.DEFAULT_TIMEOUT, // Use default timeout (10 s)
               // Log state with SignalLogger class
               state -> SignalLogger.writeString("state", state.toString())),
-          new SysIdRoutine.Mechanism(
+          new SysIdRoutine.SysIdMechanism(
               output -> {
                 // output is actually radians per second, but SysId only supports "volts"
                 setControl(_rotationCharacterization.withRotationalRate(output.in(Volts)));
@@ -257,9 +259,9 @@ public class Swerve extends TunerSwerveDrivetrain implements Subsystem, SelfChec
         state -> {
           DogLog.log("Swerve/Pose", state.Pose);
           DogLog.log("Swerve/Raw Heading", state.RawHeading);
-          DogLog.log("Swerve/Speeds", state.Speeds);
+          DogLog.log("Swerve/Speeds", state.Velocity);
           DogLog.log("Swerve/Desired Speeds", getKinematics().toChassisVelocities(state.ModuleTargets));
-          DogLog.log("Swerve/Module States", state.ModuleStates);
+          DogLog.log("Swerve/Module States", state.ModuleVelocities);
           DogLog.log("Swerve/Desired Module States", state.ModuleTargets);
 
           double totalDaqs = state.SuccessfulDaqs + state.FailedDaqs;
@@ -268,10 +270,6 @@ public class Swerve extends TunerSwerveDrivetrain implements Subsystem, SelfChec
           DogLog.log("Swerve/Odometry Success %", state.SuccessfulDaqs / totalDaqs * 100);
           DogLog.log("Swerve/Odometry Period", state.OdometryPeriod);
         });
-
-    SysId.displayRoutine("Swerve Translation", _translationRoutine);
-    SysId.displayRoutine("Swerve Steer", _steerRoutine);
-    SysId.displayRoutine("Swerve Rotation", _rotationRoutine);
 
     registerFallibles();
 
@@ -295,11 +293,9 @@ public class Swerve extends TunerSwerveDrivetrain implements Subsystem, SelfChec
    */
   @Logged(name = "Current Command")
   public final String currentCommandName() {
-    if (getCurrentCommand() != null) {
-      return getCurrentCommand().getName();
-    }
+    var running = getRunningCommands();
 
-    return "None";
+    return running.isEmpty() ? "None" : running.get(0).name();
   }
 
   /** Adds a new fault under this subsystem. */
@@ -340,10 +336,14 @@ public class Swerve extends TunerSwerveDrivetrain implements Subsystem, SelfChec
 
   /** Returns a full Command that self checks this Subsystem for pre-match. */
   public final Command fullSelfCheck() {
-    Command selfCheck =
-        sequence(runOnce(this::clearFaults), selfCheck().until(this::hasError))
-            .withName(getName() + " Self Check");
-    return selfCheck;
+    return run(co -> {
+          clearFaults();
+          // fork instead of until(): this outer command runs after its child each tick, so it
+          // cancels the self check in the same tick an error is added, before the child resumes.
+          var check = co.fork(selfCheck()).getForkedCommands().get(0).command();
+          co.waitUntil(() -> hasError() || !Scheduler.getDefault().isRunning(check));
+        })
+        .named(getName() + " Self Check");
   }
 
   private void registerFallibles() {
@@ -378,32 +378,29 @@ public class Swerve extends TunerSwerveDrivetrain implements Subsystem, SelfChec
 
   /** Toggles the field oriented boolean. */
   public Command toggleFieldOriented() {
-    return brake()
-        .withTimeout(0.5)
-        .andThen(runOnce(() -> isFieldOriented = !isFieldOriented))
-        .withName("Toggle Field Oriented");
+    return run(co -> {
+          co.await(brake().withTimeout(Seconds.of(0.5)));
+          isFieldOriented = !isFieldOriented;
+        })
+        .named("Toggle Field Oriented");
   }
 
   /** Brakes the swerve drive (modules form an "X" formation). */
   public Command brake() {
-    return run(() -> setControl(_brakeRequest)).withName("Brake");
+    return runRepeatedly(() -> setControl(_brakeRequest)).named("Brake");
   }
 
   /** Resets the heading to face away from the alliance wall. */
   public Command resetHeading() {
-    return runOnce(
-            () -> {
+    // no requirements so it runs while disabled
+    return Command.noRequirements(
+            co -> {
               Rotation2d rotation =
-                  MatchState.getAlliance()
-                      .map(
-                          allianceColor ->
-                              allianceColor == Alliance.RED ? Rotation2d.k180deg : Rotation2d.kZero)
-                      .orElse(Rotation2d.kZero);
+                  FieldFrame.operatorForward(MatchState.getAlliance().orElse(Alliance.BLUE));
 
               resetPose(new Pose2d(getPose().getTranslation(), rotation));
             })
-        .ignoringDisable(true)
-        .withName("Reset Heading");
+        .named("Reset Heading");
   }
 
   /**
@@ -415,26 +412,37 @@ public class Swerve extends TunerSwerveDrivetrain implements Subsystem, SelfChec
    * @param velOmega The rotational velocity in radians per second.
    */
   public Command drive(InputStream velX, InputStream velY, InputStream velOmega) {
-    return run(() -> {
-          if (isFieldOriented) {
-            setControl(
-                _fieldCentricRequest
-                    .withVelocityX(velX.get())
-                    .withVelocityY(velY.get())
-                    .withRotationalRate(velOmega.get())
-                    .withDriveRequestType(
-                        isOpenLoop ? DriveRequestType.OpenLoopVoltage : DriveRequestType.Velocity));
-          } else {
-            setControl(
-                _robotCentricRequest
-                    .withVelocityX(velX.get())
-                    .withVelocityY(velY.get())
-                    .withRotationalRate(velOmega.get())
-                    .withDriveRequestType(
-                        isOpenLoop ? DriveRequestType.OpenLoopVoltage : DriveRequestType.Velocity));
-          }
+    return run(co -> {
+          isOpenLoop = true;
+
+          driveLoop(co, velX, velY, velOmega);
         })
-        .withName("Drive");
+        .named("Drive");
+  }
+
+  // shared by drive and driveFacing, which set isOpenLoop differently before entering it
+  private void driveLoop(Coroutine co, InputStream velX, InputStream velY, InputStream velOmega) {
+    while (true) {
+      if (isFieldOriented) {
+        setControl(
+            _fieldCentricRequest
+                .withVelocityX(velX.get())
+                .withVelocityY(velY.get())
+                .withRotationalRate(velOmega.get())
+                .withDriveRequestType(
+                    isOpenLoop ? DriveRequestType.OpenLoopVoltage : DriveRequestType.Velocity));
+      } else {
+        setControl(
+            _robotCentricRequest
+                .withVelocityX(velX.get())
+                .withVelocityY(velY.get())
+                .withRotationalRate(velOmega.get())
+                .withDriveRequestType(
+                    isOpenLoop ? DriveRequestType.OpenLoopVoltage : DriveRequestType.Velocity));
+      }
+
+      co.yield();
+    }
   }
 
   /**
@@ -446,34 +454,34 @@ public class Swerve extends TunerSwerveDrivetrain implements Subsystem, SelfChec
    * @param heading The heading the chassis should drive at.
    */
   public Command driveFacing(InputStream velX, InputStream velY, Supplier<Rotation2d> heading) {
-    return drive(
-            velX,
-            velY,
-            () -> {
-              double omegaFeedforward =
-                  MathUtil.inputModulus(
-                          heading.get().getRadians() - _previousRotationSetpoint.getRadians(),
-                          -Math.PI,
-                          Math.PI)
-                      / Constants.robotPeriod.in(Seconds);
+    return run(co -> {
+          isOpenLoop = false;
 
-              // filter out spikes in heading.get() derivative
-              omegaFeedforward = _omegaFeedforwardFilter.calculate(omegaFeedforward);
-              _previousRotationSetpoint = heading.get();
+          _holonomicController.useFilteringHeading(true);
 
-              return _holonomicController.calculate(
-                          new Pose2d(getPose().getTranslation(), heading.get()), getPose())
-                      .omega
-                  + omegaFeedforward;
-            })
-        .beforeStarting(
-            runOnce(
-                () -> {
-                  isOpenLoop = false;
+          driveLoop(
+              co,
+              velX,
+              velY,
+              () -> {
+                double omegaFeedforward =
+                    MathUtil.inputModulus(
+                            heading.get().getRadians() - _previousRotationSetpoint.getRadians(),
+                            -Math.PI,
+                            Math.PI)
+                        / Constants.robotPeriod.in(Seconds);
 
-                  _holonomicController.useFilteringHeading(true);
-                }))
-        .withName("Drive Facing");
+                // filter out spikes in heading.get() derivative
+                omegaFeedforward = _omegaFeedforwardFilter.calculate(omegaFeedforward);
+                _previousRotationSetpoint = heading.get();
+
+                return _holonomicController.calculate(
+                            new Pose2d(getPose().getTranslation(), heading.get()), getPose())
+                        .omega
+                    + omegaFeedforward;
+              });
+        })
+        .named("Drive Facing");
   }
 
   /**
@@ -485,14 +493,14 @@ public class Swerve extends TunerSwerveDrivetrain implements Subsystem, SelfChec
     _holonomicController.useFilteringTranslation(false);
     _holonomicController.useFilteringHeading(false);
 
-    ChassisVelocities desiredSpeeds = sample.getChassisVelocities();
+    ChassisVelocities desiredSpeeds = sample.getChassisSpeeds();
     Pose2d desiredPose = sample.getPose();
 
     desiredSpeeds = _holonomicController.calculate(desiredSpeeds, desiredPose, getPose());
 
     setControl(
         _fieldSpeedsRequest
-            .withSpeeds(desiredSpeeds)
+            .withVelocity(desiredSpeeds)
             .withWheelForceFeedforwardsX(sample.moduleForcesX())
             .withWheelForceFeedforwardsY(sample.moduleForcesY()));
   }
@@ -508,7 +516,7 @@ public class Swerve extends TunerSwerveDrivetrain implements Subsystem, SelfChec
     _holonomicController.useFilteringTranslation(false);
     _holonomicController.useFilteringHeading(true);
 
-    ChassisVelocities desiredSpeeds = sample.getChassisVelocities();
+    ChassisVelocities desiredSpeeds = sample.getChassisSpeeds();
 
     desiredSpeeds.omega =
         MathUtil.inputModulus(
@@ -526,11 +534,13 @@ public class Swerve extends TunerSwerveDrivetrain implements Subsystem, SelfChec
 
     // assume shot heading second deriv is low (and choreo accel is low) and set alpha to 0
     Feedforwards sampleLinearForces =
-        _holonomicController.getWheelForceCalculator().calculate(sample.ax, sample.ay, 0);
+        _holonomicController
+            .getWheelForceCalculator()
+            .calculate(new ChassisAccelerations(sample.ax, sample.ay, 0));
 
     setControl(
         _fieldSpeedsRequest
-            .withSpeeds(desiredSpeeds)
+            .withVelocity(desiredSpeeds)
             .withWheelForceFeedforwardsX(sampleLinearForces.x_newtons)
             .withWheelForceFeedforwardsY(sampleLinearForces.y_newtons));
   }
@@ -542,33 +552,35 @@ public class Swerve extends TunerSwerveDrivetrain implements Subsystem, SelfChec
 
   /** Drives the robot in a straight line to some given goal pose. */
   public Command driveTo(Supplier<Pose2d> goalPose) {
-    return run(() -> {
-          _holonomicController.nextSetpoint(getHeading());
+    return run(co -> {
+          _holonomicController.useFilteringTranslation(false);
+          _holonomicController.useFilteringHeading(false);
 
-          ChassisVelocities desiredSpeeds =
-              _holonomicController.calculate(
-                  _holonomicController.getSetpointSpeeds(),
-                  _holonomicController.getSetpointPose(),
-                  getPose());
+          _holonomicController.reset(
+              getPose(), goalPose.get(), getChassisVelocities().toFieldRelative(getHeading()));
 
-          setControl(
-              _fieldSpeedsRequest
-                  .withSpeeds(desiredSpeeds)
-                  .withWheelForceFeedforwardsX(_holonomicController.getWheelForces().x_newtons)
-                  .withWheelForceFeedforwardsY(_holonomicController.getWheelForces().y_newtons));
+          while (true) {
+            _holonomicController.nextSetpoint(getHeading());
+
+            ChassisVelocities desiredSpeeds =
+                _holonomicController.calculate(
+                    _holonomicController.getSetpointSpeeds(),
+                    _holonomicController.getSetpointPose(),
+                    getPose());
+
+            setControl(
+                _fieldSpeedsRequest
+                    .withVelocity(desiredSpeeds)
+                    .withWheelForceFeedforwardsX(_holonomicController.getWheelForces().x_newtons)
+                    .withWheelForceFeedforwardsY(_holonomicController.getWheelForces().y_newtons));
+
+            // checked after the setpoint step, same tick, like the old until()
+            if (_holonomicController.isFinished()) break;
+
+            co.yield();
+          }
         })
-        .beforeStarting(
-            () -> {
-              _holonomicController.useFilteringTranslation(false);
-              _holonomicController.useFilteringHeading(false);
-
-              _holonomicController.reset(
-                  getPose(),
-                  goalPose.get(),
-                  ChassisVelocities.fromRobotRelativeSpeeds(getChassisVelocities(), getHeading()));
-            })
-        .until(_holonomicController::isFinished)
-        .withName("Drive To");
+        .named("Drive To");
   }
 
   /** Wrapper for getting estimated pose. */
@@ -583,12 +595,18 @@ public class Swerve extends TunerSwerveDrivetrain implements Subsystem, SelfChec
 
   /** Returns the robot's estimated rotation at the given timestamp (FPGA time). */
   public Rotation2d getHeadingAtTime(double timestamp) {
-    return samplePoseAt(Utils.fpgaToCurrentTime(timestamp)).orElse(getPose()).getRotation();
+    return samplePoseAt(fpgaToCurrentTime(timestamp)).orElse(getPose()).getRotation();
+  }
+
+  // shortcut: Phoenix 26.70 dropped Utils.fpgaToCurrentTime; this is its 2026 body with
+  // Timer.getFPGATimestamp() -> getMonotonicTimestamp(). Verify the epochs on SystemCore hardware.
+  private static double fpgaToCurrentTime(double fpgaTimeSeconds) {
+    return (Utils.getCurrentTimeSeconds() - Timer.getMonotonicTimestamp()) + fpgaTimeSeconds;
   }
 
   /** Wrapper for getting current robot-relative chassis speeds. */
   public ChassisVelocities getChassisVelocities() {
-    return getState().Speeds;
+    return getState().Velocity;
   }
 
   /** Moving-average chassis speeds (robot-relative), for consumers that want less noise. */
@@ -615,6 +633,35 @@ public class Swerve extends TunerSwerveDrivetrain implements Subsystem, SelfChec
   /** Whether defense mode (reduced speed, defense current limits) is active. */
   public boolean isDefenseMode() {
     return _defenseMode;
+  }
+
+  /**
+   * Holds defense mode on while running and restores normal limits when it ends. Requires nothing,
+   * so the drive command keeps running.
+   */
+  public Command defenseModeToggle() {
+    return Command.noRequirements(
+            co -> {
+              setDefenseMode(true);
+              co.park();
+            })
+        .whenExited(() -> setDefenseMode(false))
+        .named("Defense Mode");
+  }
+
+  /** Runs the full SysId routine for the drive motors. */
+  public Command translationSysId() {
+    return SysId.fullRoutine("Swerve Translation", _translationRoutine);
+  }
+
+  /** Runs the full SysId routine for the steer motors. */
+  public Command steerSysId() {
+    return SysId.fullRoutine("Swerve Steer", _steerRoutine);
+  }
+
+  /** Runs the full SysId routine for chassis rotation. */
+  public Command rotationSysId() {
+    return SysId.fullRoutine("Swerve Rotation", _rotationRoutine);
   }
 
   /** Driver full-stick translational velocity in m/s. */
@@ -665,13 +712,13 @@ public class Swerve extends TunerSwerveDrivetrain implements Subsystem, SelfChec
     }
   }
 
-  @Override
+  /** Call every robot loop; v3 has no automatic subsystem periodic. */
   public void periodic() {
     DogLog.time("Timing/Swerve/periodic()");
 
     updateVisionPoseEstimates();
 
-    var speeds = getState().Speeds;
+    var speeds = getState().Velocity;
     _filteredSpeeds =
         new ChassisVelocities(
             _vxFilter.calculate(speeds.vx),
@@ -682,8 +729,7 @@ public class Swerve extends TunerSwerveDrivetrain implements Subsystem, SelfChec
       MatchState.getAlliance()
           .ifPresent(
               allianceColor -> {
-                setOperatorPerspectiveForward(
-                    allianceColor == Alliance.RED ? Rotation2d.k180deg : Rotation2d.kZero);
+                setOperatorForwardDirection(FieldFrame.operatorForward(allianceColor));
 
                 _hasAppliedDriverPerspective = true;
               });
@@ -706,7 +752,7 @@ public class Swerve extends TunerSwerveDrivetrain implements Subsystem, SelfChec
             var stdDevs = e.stdDevs();
             addVisionMeasurement(
                 e.pose().toPose2d(),
-                Utils.fpgaToCurrentTime(e.timestamp()),
+                fpgaToCurrentTime(e.timestamp()),
                 VecBuilder.fill(stdDevs[0], stdDevs[1], stdDevs[2]));
           });
     }
@@ -717,7 +763,7 @@ public class Swerve extends TunerSwerveDrivetrain implements Subsystem, SelfChec
     DogLog.timeEnd("Timing/Swerve/periodic()");
   }
 
-  @Override
+  /** Call every simulation loop. */
   public void simulationPeriodic() {
     _visionSystemSim.update(getPose());
   }
@@ -725,13 +771,14 @@ public class Swerve extends TunerSwerveDrivetrain implements Subsystem, SelfChec
   /** Calculates the chassis MOI given angular chassis kA in volts/rad/s^2 per each module. */
   public Command calculateMOI() {
     // volts/rad/s^2 for each individual drive motor in the correct order
-    final DoubleArraySubscriber angularkAPerModule =
+    final Tunable<double[]> angularkAPerModule =
         DogLog.tunable("Calculator/Angular kA Per Module", new double[4]);
 
     final DCMotor driveMotor = MotorConstants.krakenX60;
 
-    return Commands.runOnce(
-            () -> {
+    // no requirements so it runs while disabled
+    return Command.noRequirements(
+            co -> {
               double chassisTorque = 0;
 
               for (int module = 0; module < 4; module++) {
@@ -748,8 +795,7 @@ public class Swerve extends TunerSwerveDrivetrain implements Subsystem, SelfChec
 
               FaultLogger.report("Chassis MOI: " + MOI, FaultType.INFO);
             })
-        .ignoringDisable(true)
-        .withName("Calculate Chassis MOI");
+        .named("Calculate Chassis MOI");
   }
 
   /**
@@ -758,17 +804,18 @@ public class Swerve extends TunerSwerveDrivetrain implements Subsystem, SelfChec
    */
   public Command calculateMotorMaxSpeedAndTorque() {
     // percentage of max achievable speed and torque, leaving headroom for pose PID
-    final DoubleSubscriber headroom = DogLog.tunable("Calculator/Headroom", .8);
+    final TunableDouble headroom = DogLog.tunable("Calculator/Headroom", .8);
 
     final DCMotor driveMotor = MotorConstants.krakenX60;
 
     final CurrentLimitsConfigs currentLimitsConfigs = new CurrentLimitsConfigs();
 
-    return Commands.runOnce(
-            () -> {
+    // no requirements so it runs while disabled
+    return Command.noRequirements(
+            co -> {
               double maxSpeed =
                   Units.radiansPerSecondToRotationsPerMinute(
-                      driveMotor.freeSpeedRadPerSec * headroom.get());
+                      driveMotor.freeSpeed * headroom.get());
 
               double maxTorque = 0;
 
@@ -796,8 +843,7 @@ public class Swerve extends TunerSwerveDrivetrain implements Subsystem, SelfChec
                   "Motor Max Speed (rpm): " + maxSpeed + ", Motor Max Torque: " + maxTorque,
                   FaultType.INFO);
             })
-        .ignoringDisable(true)
-        .withName("Calculate Motor Max Speed And Torque");
+        .named("Calculate Motor Max Speed And Torque");
   }
 
   // returns the distance traveled by each individual drive wheel in radians
@@ -808,7 +854,7 @@ public class Swerve extends TunerSwerveDrivetrain implements Subsystem, SelfChec
 
     for (int i = 0; i < getModules().length; i++) {
       // radians = (meters / radius)
-      distances[i] = positions[i].distanceMeters / TunerConstants.FrontLeft.WheelRadius;
+      distances[i] = positions[i].distance / TunerConstants.FrontLeft.WheelRadius;
     }
 
     return distances;
@@ -816,8 +862,9 @@ public class Swerve extends TunerSwerveDrivetrain implements Subsystem, SelfChec
 
   private class WheelRadiusCharacterizationState {
     double[] positions = new double[4];
-    Rotation2d lastAngle = Rotation2d.kZero;
+    Rotation2d lastAngle = Rotation2d.ZERO;
     double gyroDelta = 0.0;
+    boolean measuring = false;
   }
 
   /** Measures the robot's wheel radius by spinning in a circle. */
@@ -835,73 +882,81 @@ public class Swerve extends TunerSwerveDrivetrain implements Subsystem, SelfChec
         new SlewRateLimiter(angularAcceleration.in(RadiansPerSecondPerSecond));
     WheelRadiusCharacterizationState state = new WheelRadiusCharacterizationState();
 
-    return Commands.parallel(
-            // Drive control sequence
-            Commands.sequence(
-                // Reset acceleration limiter
-                Commands.runOnce(
-                    () -> {
-                      limiter.reset(0.0);
-                    }),
+    return run(co -> {
+          state.measuring = false;
 
-                // Turn in place, accelerating up to full speed
-                run(
-                    () -> {
-                      double speed = limiter.calculate(angularVelocity.in(RadiansPerSecond));
-                      setControl(_fieldSpeedsRequest.withSpeeds(new ChassisVelocities(0, 0, speed)));
-                    })),
+          // Measurement sequence; no requirements so it can run beside the drive loop below
+          co.fork(
+              Command.noRequirements(
+                      m -> {
+                        // Wait for modules to fully orient before starting measurement
+                        m.wait(Seconds.of(1.5));
 
-            // Measurement sequence
-            Commands.sequence(
-                // Wait for modules to fully orient before starting measurement
-                Commands.waitSeconds(1.5),
+                        // Record starting measurement
+                        state.positions = getWheelDistancesRadians();
+                        state.lastAngle = getHeading();
+                        state.gyroDelta = 0.0;
+                        state.measuring = true;
 
-                // Record starting measurement
-                Commands.runOnce(
-                    () -> {
-                      state.positions = getWheelDistancesRadians();
-                      state.lastAngle = getHeading();
-                      state.gyroDelta = 0.0;
-                    }),
-
-                // Update gyro delta
-                Commands.run(
-                        () -> {
+                        // Update gyro delta
+                        while (true) {
                           var rotation = getHeading();
                           state.gyroDelta += Math.abs(rotation.minus(state.lastAngle).getRadians());
                           state.lastAngle = rotation;
-                        })
 
-                    // When cancelled, calculate and print results
-                    .finallyDo(
-                        () -> {
-                          double[] positions = getWheelDistancesRadians();
-                          double wheelDelta = 0.0;
-                          for (int i = 0; i < 4; i++) {
-                            wheelDelta += Math.abs(positions[i] - state.positions[i]) / 4.0;
-                          }
-                          double wheelRadius =
-                              (state.gyroDelta * driveRadius.in(Meters)) / wheelDelta;
+                          m.yield();
+                        }
+                      })
+                  // When cancelled, calculate and print results (not if cancelled while waiting)
+                  .whenExited(
+                      () -> {
+                        if (!state.measuring) return;
 
-                          FaultLogger.report(
-                              "Wheel Radius Inches: " + Units.metersToInches(wheelRadius),
-                              FaultType.INFO);
-                        })))
-        .withName("Wheel Radius Characterization");
+                        double[] positions = getWheelDistancesRadians();
+                        double wheelDelta = 0.0;
+                        for (int i = 0; i < 4; i++) {
+                          wheelDelta += Math.abs(positions[i] - state.positions[i]) / 4.0;
+                        }
+                        double wheelRadius =
+                            (state.gyroDelta * driveRadius.in(Meters)) / wheelDelta;
+
+                        FaultLogger.report(
+                            "Wheel Radius Inches: " + Units.metersToInches(wheelRadius),
+                            FaultType.INFO);
+                      })
+                  .named("Wheel Radius Measurement"));
+
+          // Reset acceleration limiter
+          limiter.reset(0.0);
+
+          // Turn in place, accelerating up to full speed
+          while (true) {
+            double speed = limiter.calculate(angularVelocity.in(RadiansPerSecond));
+            setControl(_fieldSpeedsRequest.withVelocity(new ChassisVelocities(0, 0, speed)));
+
+            co.yield();
+          }
+        })
+        .named("Wheel Radius Characterization");
   }
 
   private Command selfCheckModule(String name, SwerveModule<TalonFX, TalonFX, CANcoder> module) {
-    return shiftSequence();
+    return run(co -> {}).named(name + " Self Check");
   }
 
   @Override
   public Command selfCheck() {
-    return shiftSequence(
-        // check all modules individually
-        selfCheckModule("Front Left", getModule(0)),
-        selfCheckModule("Front Right", getModule(1)),
-        selfCheckModule("Back Left", getModule(2)),
-        selfCheckModule("Back Right", getModule(3)));
+    return run(co -> {
+          // the one-tick shift the old shiftSequence added before its commands
+          co.yield();
+
+          // check all modules individually
+          co.await(selfCheckModule("Front Left", getModule(0)));
+          co.await(selfCheckModule("Front Right", getModule(1)));
+          co.await(selfCheckModule("Back Left", getModule(2)));
+          co.await(selfCheckModule("Back Right", getModule(3)));
+        })
+        .named(getName() + " Self Check");
   }
 
   @Override

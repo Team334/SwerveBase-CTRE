@@ -4,11 +4,13 @@ import static frc.lib.util.UnitTestingUtil.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 import com.ctre.phoenix6.configs.CurrentLimitsConfigs;
+import frc.lib.util.UnitTestingUtil;
 import frc.robot.generated.TunerConstants;
 import frc.robot.subsystems.Swerve;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.wpilib.command3.Scheduler;
 
 public class SwerveDefenseModeTest {
   private Swerve _swerve;
@@ -43,5 +45,15 @@ public class SwerveDefenseModeTest {
     assertEquals(80, off.StatorCurrentLimit, 1e-6);
     assertEquals(40, off.SupplyCurrentLimit, 1e-6);
     assertEquals(4.0, _swerve.getDriverTranslationalVelocity(), 1e-6);
+  }
+
+  @Test
+  public void defenseModeToggleRestoresOnCancel() {
+    var cmd = _swerve.defenseModeToggle();
+    UnitTestingUtil.run(cmd);
+    assertTrue(_swerve.isDefenseMode());
+    Scheduler.getDefault().cancel(cmd);
+    UnitTestingUtil.fastForward(1);
+    assertFalse(_swerve.isDefenseMode());
   }
 }
