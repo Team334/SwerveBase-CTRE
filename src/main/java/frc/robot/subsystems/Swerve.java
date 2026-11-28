@@ -641,7 +641,8 @@ public class Swerve extends TunerSwerveDrivetrain implements SelfChecked {
     return Command.noRequirements(
             co -> {
               setDefenseMode(true);
-              co.park();
+              // v3 never cancels requirement-free commands on disable; end here like v2 did
+              co.waitUntil(RobotState::isDisabled);
             })
         .whenExited(() -> setDefenseMode(false))
         .named("Defense Mode");

@@ -11,6 +11,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.wpilib.command3.Scheduler;
+import org.wpilib.simulation.DriverStationSim;
 
 public class SwerveDefenseModeTest {
   private Swerve _swerve;
@@ -53,6 +54,18 @@ public class SwerveDefenseModeTest {
     UnitTestingUtil.run(cmd);
     assertTrue(_swerve.isDefenseMode());
     Scheduler.getDefault().cancel(cmd);
+    UnitTestingUtil.fastForward(1);
+    assertFalse(_swerve.isDefenseMode());
+  }
+
+  @Test
+  public void defenseModeToggleEndsOnDisable() {
+    // setupTests() leaves the robot enabled, so the command starts normally
+    UnitTestingUtil.run(_swerve.defenseModeToggle());
+    assertTrue(_swerve.isDefenseMode());
+
+    DriverStationSim.setEnabled(false);
+    DriverStationSim.notifyNewData();
     UnitTestingUtil.fastForward(1);
     assertFalse(_swerve.isDefenseMode());
   }
