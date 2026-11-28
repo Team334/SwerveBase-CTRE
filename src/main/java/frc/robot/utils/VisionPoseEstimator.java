@@ -227,7 +227,20 @@ public class VisionPoseEstimator implements AutoCloseable {
 
       cameraProps.setCalibError(0.01, 0.001);
 
-      _cameraSim = new PhotonCameraSim(_camera, cameraProps, fieldLayout);
+      // a real coprocessor solves multi-tag against the raw blue-origin layout, which
+      // estimateCoprocMultiTagPose then converts to our origin; give the sim that same layout
+      var coprocLayout =
+          new Field(
+              fieldLayout.name,
+              fieldLayout.season,
+              fieldLayout.game,
+              null,
+              fieldLayout.getFieldLength(),
+              fieldLayout.getFieldWidth(),
+              fieldLayout.program,
+              fieldLayout.getTags());
+
+      _cameraSim = new PhotonCameraSim(_camera, cameraProps, coprocLayout);
     } else {
       _cameraSim = null;
     }

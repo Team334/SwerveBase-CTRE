@@ -45,9 +45,6 @@ public class AdvancedSubsystemTest {
           })
           .named("Test Self Check");
     }
-
-    @Override
-    public void close() {}
   }
 
   private TestImpl _sub;

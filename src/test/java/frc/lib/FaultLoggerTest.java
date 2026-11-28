@@ -71,7 +71,7 @@ public class FaultLoggerTest {
 
   @Test
   public void devicesOnTwoBusesPoll() {
-    try (var a = new TalonFX(1);
+    try (var a = new TalonFX(1, new CANBus());
         var b = new TalonFX(2, new CANBus("canivore"))) {
       FaultLogger.register(a);
       FaultLogger.register(b);

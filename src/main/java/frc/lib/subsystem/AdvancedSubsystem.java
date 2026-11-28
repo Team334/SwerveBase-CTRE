@@ -94,5 +94,7 @@ public abstract class AdvancedSubsystem
   }
 
   @Override
-  public void close() {}
+  public void close() {
+    _faultsTable.close();
+  }
 }

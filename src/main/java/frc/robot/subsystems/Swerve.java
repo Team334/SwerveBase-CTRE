@@ -965,5 +965,7 @@ public class Swerve extends TunerSwerveDrivetrain implements SelfChecked {
     _cameras.forEach(c -> c.close());
 
     _simNotifier.close();
+
+    _faultsTable.close();
   }
 }

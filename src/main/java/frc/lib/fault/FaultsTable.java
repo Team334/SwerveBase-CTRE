@@ -10,7 +10,7 @@ import java.util.Set;
 import org.wpilib.util.Alert;
 
 /** A group of WPILib Alerts that mirrors a set of faults. */
-public class FaultsTable {
+public class FaultsTable implements AutoCloseable {
   private final String group;
   private final Map<Fault, Alert> alerts = new HashMap<>();
 
@@ -64,5 +64,12 @@ public class FaultsTable {
                   }));
     }
     alerts.forEach((f, a) -> a.set(faults.contains(f)));
+  }
+
+  /** Destroys every alert. The table stays usable and recreates alerts as faults come back. */
+  @Override
+  public void close() {
+    alerts.values().forEach(Alert::close);
+    alerts.clear();
   }
 }

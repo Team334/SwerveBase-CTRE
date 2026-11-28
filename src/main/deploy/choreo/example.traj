@@ -1,6 +1,6 @@
 {
  "name":"example",
- "version":2,
+ "version":3,
  "snapshot":{
   "waypoints":[
     {"x":1.0606731176376345, "y":4.8183417320251465, "heading":0.0, "intervals":12, "split":false, "fixTranslation":true, "fixHeading":true, "overrideIntervals":false},

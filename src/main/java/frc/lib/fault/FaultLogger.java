@@ -140,10 +140,11 @@ public final class FaultLogger {
     activeFaults.clear();
     newFaults.clear();
 
-    // update() only publishes on change, so publish the emptied sets here
+    // update() only publishes on change, so drop the emptied sets' alerts here; destroying them
+    // (not just deactivating) leaves no handle to go stale when sim alert data is reset
     if (!RobotState.isFMSAttached()) {
-      activeAlerts.set(activeFaults);
-      totalAlerts.set(totalFaults);
+      activeAlerts.close();
+      totalAlerts.close();
     }
   }
 
