@@ -14,8 +14,8 @@ import org.wpilib.driverstation.DriverStationErrors;
 import org.wpilib.system.Timer;
 import org.wpilib.simulation.DriverStationSim;
 import org.wpilib.simulation.SimHooks;
-import org.wpilib.command2.Command;
-import org.wpilib.command2.CommandScheduler;
+import org.wpilib.command3.Command;
+import org.wpilib.command3.Scheduler;
 import frc.lib.fault.FaultLogger;
 
 /** Provides helper methods that run a command when performing unit tests. */
@@ -62,8 +62,7 @@ public class UnitTestingUtil {
     _ntInst.close();
     _ntInst = null;
 
-    CommandScheduler.getInstance().unregisterAllSubsystems();
-    CommandScheduler.getInstance().cancelAll();
+    Scheduler.getDefault().cancelAll();
 
     for (AutoCloseable closeable : closeables) {
       try {
@@ -86,7 +85,7 @@ public class UnitTestingUtil {
    */
   public static void fastForward(int ticks) {
     for (int i = 0; i < ticks; i++) {
-      CommandScheduler.getInstance().run();
+      Scheduler.getDefault().run();
       SimHooks.stepTiming(TICK_RATE.in(Seconds));
     }
   }
@@ -114,8 +113,8 @@ public class UnitTestingUtil {
    * @param command The command to run.
    */
   public static void run(Command command) {
-    CommandScheduler.getInstance().schedule(command);
-    CommandScheduler.getInstance().run();
+    Scheduler.getDefault().schedule(command);
+    Scheduler.getDefault().run();
   }
 
   /**
@@ -125,7 +124,7 @@ public class UnitTestingUtil {
    * @param runs The number of times CommandScheduler is run.
    */
   public static void run(Command command, int runs) {
-    CommandScheduler.getInstance().schedule(command);
+    Scheduler.getDefault().schedule(command);
     fastForward(runs);
   }
 
@@ -136,7 +135,7 @@ public class UnitTestingUtil {
    * @param time The time to run it for.
    */
   public static void run(Command command, Time time) {
-    CommandScheduler.getInstance().schedule(command);
+    Scheduler.getDefault().schedule(command);
     fastForward(time);
   }
 
@@ -147,11 +146,11 @@ public class UnitTestingUtil {
    * @param command The command to run.
    */
   public static void runToCompletion(Command command) {
-    CommandScheduler.getInstance().schedule(command);
+    Scheduler.getDefault().schedule(command);
 
     fastForward(1);
 
-    while (command.isScheduled()) {
+    while (Scheduler.getDefault().isRunning(command)) {
       fastForward(1);
     }
   }

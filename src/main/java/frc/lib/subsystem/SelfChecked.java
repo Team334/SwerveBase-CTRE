@@ -1,33 +1,16 @@
 package frc.lib.subsystem;
 
-import static org.wpilib.command2.Commands.*;
-
-import org.wpilib.command2.Command;
-import org.wpilib.command2.SequentialCommandGroup;
 import frc.lib.fault.FaultsTable.FaultType;
+import org.wpilib.command3.Command;
+import org.wpilib.command3.Mechanism;
 
-public interface SelfChecked {
+public interface SelfChecked extends Mechanism {
   /**
    * Returns a Command that self checks this system. This command should utilize the advanced
-   * subsystem's {@link AdvancedSubsystem#addFault(String, FaultType)}.
+   * subsystem's {@link AdvancedSubsystem#addFault(String, FaultType)}. By default it finishes
+   * immediately.
    */
   public default Command selfCheck() {
-    return none();
-  }
-
-  /**
-   * Places an empty instant command at the front of a sequential command group.
-   *
-   * <p>This is useful because the second self check command gets called in the same iteration as
-   * the first one (due to the nature of sequential command groups in wpilib).
-   *
-   * @param commands The commands to include in this composition.
-   */
-  public default Command shiftSequence(Command... commands) {
-    var shiftedSequence = new SequentialCommandGroup(none());
-
-    shiftedSequence.addCommands(commands);
-
-    return shiftedSequence;
+    return run(co -> {}).named(getName() + " Self Check");
   }
 }

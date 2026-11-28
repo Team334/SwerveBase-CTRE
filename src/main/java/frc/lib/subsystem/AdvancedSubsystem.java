@@ -1,13 +1,10 @@
 package frc.lib.subsystem;
 
-import static org.wpilib.command2.Commands.*;
-
 import dev.doglog.DogLog;
 import org.wpilib.epilogue.Logged;
 import org.wpilib.epilogue.Logged.Strategy;
 import org.wpilib.networktables.NetworkTableInstance;
-import org.wpilib.command2.Command;
-import org.wpilib.command2.SubsystemBase;
+import org.wpilib.command3.Command;
 import frc.lib.fault.FaultsTable;
 import frc.lib.fault.FaultsTable.Fault;
 import frc.lib.fault.FaultsTable.FaultType;
@@ -15,7 +12,7 @@ import java.util.HashSet;
 import java.util.Set;
 
 @Logged(strategy = Strategy.OPT_IN)
-public abstract class AdvancedSubsystem extends SubsystemBase
+public abstract class AdvancedSubsystem
     implements SelfChecked, AutoCloseable {
   // faults and the table containing them
   private final Set<Fault> _faults = new HashSet<Fault>();
@@ -36,11 +33,9 @@ public abstract class AdvancedSubsystem extends SubsystemBase
    * command is null.
    */
   public final String currentCommandName() {
-    if (getCurrentCommand() != null) {
-      return getCurrentCommand().getName();
-    }
+    var running = getRunningCommands();
 
-    return "None";
+    return running.isEmpty() ? "None" : running.get(0).name();
   }
 
   /** Adds a new fault under this subsystem. */
@@ -80,14 +75,14 @@ public abstract class AdvancedSubsystem extends SubsystemBase
 
   /** Returns a full Command that self checks this Subsystem for pre-match. */
   public final Command fullSelfCheck() {
-    Command selfCheck =
-        sequence(runOnce(this::clearFaults), selfCheck().until(this::hasError))
-            .withName(getName() + " Self Check");
-
-    return selfCheck;
+    return run(co -> {
+          clearFaults();
+          co.await(selfCheck().until(this::hasError).withAutomaticName());
+        })
+        .named(getName() + " Self Check");
   }
 
-  @Override
+  /** Call every robot loop; v3 has no automatic subsystem periodic. */
   public void periodic() {
     DogLog.log(getName() + "/Current Command", currentCommandName());
     DogLog.log(getName() + "/Has Error", _hasError);
