@@ -1,44 +1,82 @@
 package frc.robot.commands;
 
-import static org.wpilib.command2.Commands.sequence;
-
-import choreo.auto.AutoFactory;
-import choreo.auto.AutoRoutine;
-import choreo.auto.AutoTrajectory;
+import choreo.Choreo;
+import choreo.trajectory.SwerveSample;
+import choreo.trajectory.Trajectory;
+import com.ctre.phoenix6.swerve.SwerveRequest;
 import dev.doglog.DogLog;
+import frc.lib.fault.FaultLogger;
+import frc.lib.fault.FaultsTable.FaultType;
 import frc.robot.subsystems.Swerve;
+import frc.robot.utils.FieldFrame;
+import org.wpilib.command3.Command;
+import org.wpilib.driverstation.Alliance;
+import org.wpilib.driverstation.MatchState;
+import org.wpilib.math.geometry.Pose2d;
+import org.wpilib.system.Timer;
 
-/** All auton routines. */
+/** All auton routines. Choreo supplies trajectory data only; a v3 coroutine follows it. */
 public class Autos {
-  private final AutoFactory _factory;
-
   private final Swerve _swerve;
+  private final SwerveRequest.Idle _idle = new SwerveRequest.Idle();
 
   public Autos(Swerve swerve) {
     _swerve = swerve;
-
-    _factory =
-        new AutoFactory(
-            _swerve::getPose,
-            _swerve::resetPose,
-            _swerve::followTrajectory,
-            true,
-            _swerve,
-            (traj, isActive) -> {
-              DogLog.log("Auto/Current Trajectory", traj.getPoses());
-              DogLog.log("Auto/Current Trajectory Name", traj.name());
-              DogLog.log("Auto/Current Trajectory Duration", traj.getTotalTime());
-              DogLog.log("Auto/Current Trajectory Is Active", isActive);
-            });
   }
 
-  public AutoRoutine example() {
-    AutoRoutine routine = _factory.newRoutine("example");
+  /**
+   * Starting pose in the robot (Center/Red) frame. Choreo flips for red in the blue frame, then we
+   * convert.
+   */
+  public static Pose2d initialPose(Trajectory<SwerveSample> traj, boolean isRed) {
+    return FieldFrame.toRobotFrame(traj.getInitialSample(isRed).orElseThrow().getPose());
+  }
 
-    AutoTrajectory exampleTraj = routine.trajectory("example");
+  public Command followTrajectory(String name, boolean resetOdometry) {
+    return _swerve
+        .run(
+            co -> {
+              var loaded = Choreo.<SwerveSample>loadTrajectory(name);
+              if (loaded.isEmpty()) {
+                FaultLogger.report("Missing trajectory " + name, FaultType.ERROR);
+                return;
+              }
+              var traj = loaded.get();
+              boolean isRed = MatchState.getAlliance().orElse(Alliance.BLUE) == Alliance.RED;
 
-    routine.active().onTrue(sequence(exampleTraj.resetOdometry(), exampleTraj.cmd()));
+              var bluePoses = traj.getPoses();
+              var poses = new Pose2d[bluePoses.length];
+              for (int i = 0; i < poses.length; i++) {
+                poses[i] = FieldFrame.toRobotFrame(bluePoses[i]);
+              }
+              DogLog.log("Auto/Current Trajectory", poses);
+              DogLog.log("Auto/Current Trajectory Name", traj.name());
+              DogLog.log("Auto/Current Trajectory Duration", traj.getTotalTime());
+              DogLog.log("Auto/Current Trajectory Is Active", true);
 
-    return routine;
+              if (resetOdometry) {
+                _swerve.resetPose(initialPose(traj, isRed));
+              }
+
+              double start = Timer.getTimestamp();
+              double elapsed = 0;
+              while (elapsed < traj.getTotalTime()) {
+                var sample = traj.sampleAt(elapsed, isRed);
+                if (sample.isEmpty()) break;
+                _swerve.followTrajectory(FieldFrame.toRobotFrame(sample.get()));
+                co.yield();
+                elapsed = Timer.getTimestamp() - start;
+              }
+            })
+        .whenExited(
+            () -> {
+              _swerve.setControl(_idle);
+              DogLog.log("Auto/Current Trajectory Is Active", false);
+            })
+        .named("Follow " + name);
+  }
+
+  public Command example() {
+    return followTrajectory("example", true);
   }
 }
