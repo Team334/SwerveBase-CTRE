@@ -14,7 +14,7 @@ public class FieldFrameTest {
 
   @Test
   void centerMapsToOrigin() {
-    var p = FieldFrame.toRobotFrame(new Pose2d(L / 2, W / 2, Rotation2d.kZero));
+    var p = FieldFrame.toRobotFrame(new Pose2d(L / 2, W / 2, Rotation2d.ZERO));
     assertEquals(0, p.getX(), 1e-9);
     assertEquals(0, p.getY(), 1e-9);
     assertEquals(180, Math.abs(p.getRotation().getDegrees()), 1e-9);
@@ -22,7 +22,7 @@ public class FieldFrameTest {
 
   @Test
   void blueCornerMapsToPositiveCorner() {
-    var p = FieldFrame.toRobotFrame(Pose2d.kZero);
+    var p = FieldFrame.toRobotFrame(Pose2d.ZERO);
     assertEquals(L / 2, p.getX(), 1e-9);
     assertEquals(W / 2, p.getY(), 1e-9);
   }

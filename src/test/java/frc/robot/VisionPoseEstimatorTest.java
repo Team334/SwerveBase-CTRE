@@ -38,7 +38,7 @@ public class VisionPoseEstimatorTest {
 
   // dummy gyro heading function for disambiguation
   private Rotation2d dummyGyroHeading(double t) {
-    return Rotation2d.kZero;
+    return Rotation2d.ZERO;
   }
 
   // tags are given in the Center/Red robot frame; stored in the blue frame so getTagPose returns them
@@ -48,7 +48,7 @@ public class VisionPoseEstimatorTest {
     for (FieldTag tag : robotFrameTags) {
       blueTags.add(
           new FieldTag(
-              tag.getID(), origin.transformBy(new Transform3d(Pose3d.kZero, tag.getPose()))));
+              tag.getID(), origin.transformBy(new Transform3d(Pose3d.ZERO, tag.getPose()))));
     }
     var field = new Field("test", "test", "test", null, length, width, "FRC", blueTags);
     field.setOrigin(origin);
@@ -106,7 +106,7 @@ public class VisionPoseEstimatorTest {
 
   @Test
   public void noResults() {
-    _visionSystemSim.update(Pose2d.kZero);
+    _visionSystemSim.update(Pose2d.ZERO);
 
     _testCam.update();
 
@@ -119,7 +119,7 @@ public class VisionPoseEstimatorTest {
     _visionSystemSim.addVisionTargets(
         new VisionTargetSim(_fieldLayout.getTagPose(1).get(), TargetModel.kAprilTag36h11, 1));
 
-    _visionSystemSim.update(Pose2d.kZero); // should see the single target
+    _visionSystemSim.update(Pose2d.ZERO); // should see the single target
 
     _testCam.update();
 
@@ -131,8 +131,8 @@ public class VisionPoseEstimatorTest {
     _visionSystemSim.addVisionTargets(
         new VisionTargetSim(_fieldLayout.getTagPose(1).get(), TargetModel.kAprilTag36h11, 1));
 
-    _visionSystemSim.update(Pose2d.kZero);
-    _visionSystemSim.update(Pose2d.kZero); // should see two new results of the single target
+    _visionSystemSim.update(Pose2d.ZERO);
+    _visionSystemSim.update(Pose2d.ZERO); // should see two new results of the single target
 
     _testCam.update();
 
@@ -144,7 +144,7 @@ public class VisionPoseEstimatorTest {
     _visionSystemSim.addVisionTargets(
         new VisionTargetSim(_fieldLayout.getTagPose(2).get(), TargetModel.kAprilTag36h11, 2));
 
-    _visionSystemSim.update(Pose2d.kZero);
+    _visionSystemSim.update(Pose2d.ZERO);
 
     _testCam.update();
 
@@ -175,7 +175,7 @@ public class VisionPoseEstimatorTest {
             .getTagPose(2)
             .get()
             .getTranslation()
-            .getDistance(Pose3d.kZero.getTranslation()),
+            .getDistance(Pose3d.ZERO.getTranslation()),
         estimate.avgTagDistance(),
         1e-2);
 
@@ -187,8 +187,8 @@ public class VisionPoseEstimatorTest {
   @Test
   public void estimateIsInCenterRedFrame() {
     // robot sits at a known blue-frame pose; its Center/Red frame pose is what we expect back
-    var robotFramePose = new Pose2d(0.3, 0.1, Rotation2d.kZero);
-    var bluePose = FieldFrame.ORIGIN_BLUE_FRAME.plus(new Transform2d(Pose2d.kZero, robotFramePose));
+    var robotFramePose = new Pose2d(0.3, 0.1, Rotation2d.ZERO);
+    var bluePose = FieldFrame.ORIGIN_BLUE_FRAME.plus(new Transform2d(Pose2d.ZERO, robotFramePose));
     var expected = FieldFrame.toRobotFrame(bluePose);
 
     _visionSystemSim.addVisionTargets(
@@ -209,7 +209,7 @@ public class VisionPoseEstimatorTest {
   @Test
   public void multiTagEstimate() {
     _visionSystemSim.addAprilTags(_fieldLayout);
-    _visionSystemSim.update(Pose2d.kZero);
+    _visionSystemSim.update(Pose2d.ZERO);
 
     _testCam.update();
 
@@ -236,7 +236,7 @@ public class VisionPoseEstimatorTest {
     double distance = 0;
 
     for (FieldTag tag : _fieldLayout.getTags()) {
-      distance += _fieldLayout.getTagPose(tag.getID()).get().getTranslation().getDistance(Pose3d.kZero.getTranslation());
+      distance += _fieldLayout.getTagPose(tag.getID()).get().getTranslation().getDistance(Pose3d.ZERO.getTranslation());
     }
 
     assertEquals(distance / 5, estimate.avgTagDistance(), 1e-2);
@@ -252,7 +252,7 @@ public class VisionPoseEstimatorTest {
         new VisionTargetSim(_fieldLayout.getTagPose(1).get(), TargetModel.kAprilTag36h11, 1));
 
     // float the robot above the ground by 0.3 meters
-    _visionSystemSim.update(new Pose3d(0, 0, 0.3, Rotation3d.kZero));
+    _visionSystemSim.update(new Pose3d(0, 0, 0.3, Rotation3d.ZERO));
 
     _testCam.update();
 
@@ -275,7 +275,7 @@ public class VisionPoseEstimatorTest {
             .getTagPose(1)
             .get()
             .getTranslation()
-            .getDistance(Pose3d.kZero.getTranslation()),
+            .getDistance(Pose3d.ZERO.getTranslation()),
         estimate.avgTagDistance(),
         1e-2);
 
@@ -288,7 +288,7 @@ public class VisionPoseEstimatorTest {
     _visionSystemSim.addVisionTargets(
         new VisionTargetSim(_fieldLayout.getTagPose(5).get(), TargetModel.kAprilTag36h11, 5));
 
-    _visionSystemSim.update(Pose2d.kZero);
+    _visionSystemSim.update(Pose2d.ZERO);
 
     _testCam.update();
 
@@ -310,7 +310,7 @@ public class VisionPoseEstimatorTest {
             .getTagPose(5)
             .get()
             .getTranslation()
-            .getDistance(Pose3d.kZero.getTranslation()),
+            .getDistance(Pose3d.ZERO.getTranslation()),
         estimate.avgTagDistance(),
         1e-2);
 
@@ -323,7 +323,7 @@ public class VisionPoseEstimatorTest {
     _visionSystemSim.addVisionTargets(
         new VisionTargetSim(_fieldLayout.getTagPose(3).get(), TargetModel.kAprilTag36h11, 3));
 
-    _visionSystemSim.update(Pose2d.kZero);
+    _visionSystemSim.update(Pose2d.ZERO);
 
     _testCam.update();
 
@@ -351,7 +351,7 @@ public class VisionPoseEstimatorTest {
             .getTagPose(3)
             .get()
             .getTranslation()
-            .getDistance(Pose3d.kZero.getTranslation()),
+            .getDistance(Pose3d.ZERO.getTranslation()),
         estimate.avgTagDistance(),
         1e-2);
 
@@ -365,7 +365,7 @@ public class VisionPoseEstimatorTest {
         new VisionTargetSim(_fieldLayout.getTagPose(3).get(), TargetModel.kAprilTag36h11, 3),
         new VisionTargetSim(_fieldLayout.getTagPose(4).get(), TargetModel.kAprilTag36h11, 4));
 
-    _visionSystemSim.update(Pose2d.kZero);
+    _visionSystemSim.update(Pose2d.ZERO);
 
     _testCam.update();
 
@@ -396,12 +396,12 @@ public class VisionPoseEstimatorTest {
                     .getTagPose(3)
                     .get()
                     .getTranslation()
-                    .getDistance(Pose3d.kZero.getTranslation())
+                    .getDistance(Pose3d.ZERO.getTranslation())
                 + _fieldLayout
                     .getTagPose(4)
                     .get()
                     .getTranslation()
-                    .getDistance(Pose3d.kZero.getTranslation()))
+                    .getDistance(Pose3d.ZERO.getTranslation()))
             / 2,
         estimate.avgTagDistance(),
         1e-2);
@@ -417,10 +417,10 @@ public class VisionPoseEstimatorTest {
     for (int i = 3; i > 0; i--) {
       newEstimates.add(
           new VisionPoseEstimate(
-              Pose3d.kZero,
+              Pose3d.ZERO,
               i,
               0.03,
-              Pose3d.kZero,
+              Pose3d.ZERO,
               new int[] {1},
               1.2,
               new double[] {0.3, 0.1, 0.2},
@@ -429,10 +429,10 @@ public class VisionPoseEstimatorTest {
 
     newEstimates.add(
         new VisionPoseEstimate(
-            Pose3d.kZero,
+            Pose3d.ZERO,
             2, // same timestamp case
             0.03,
-            Pose3d.kZero,
+            Pose3d.ZERO,
             new int[] {1},
             1.2,
             new double[] {
@@ -458,7 +458,7 @@ public class VisionPoseEstimatorTest {
     _visionSystemSim.addVisionTargets(
         new VisionTargetSim(_fieldLayout.getTagPose(2).get(), TargetModel.kAprilTag36h11, 2));
 
-    _visionSystemSim.update(Pose2d.kZero);
+    _visionSystemSim.update(Pose2d.ZERO);
 
     _testCam.update();
 
@@ -500,7 +500,7 @@ public class VisionPoseEstimatorTest {
             new Pose3d(1.5, -0.5, 1, new Rotation3d(0, 0, -Math.PI)),
             TargetModel.kAprilTag36h11,
             6));
-    _visionSystemSim.update(Pose2d.kZero);
+    _visionSystemSim.update(Pose2d.ZERO);
 
     _testCam.update();
 

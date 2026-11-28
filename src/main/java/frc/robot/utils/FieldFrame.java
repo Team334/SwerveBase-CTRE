@@ -48,6 +48,6 @@ public final class FieldFrame {
   }
 
   public static Rotation2d operatorForward(Alliance alliance) {
-    return toRobotFrame(alliance == Alliance.RED ? Rotation2d.k180deg : Rotation2d.kZero);
+    return toRobotFrame(alliance == Alliance.RED ? Rotation2d.k180deg : Rotation2d.ZERO);
   }
 }
