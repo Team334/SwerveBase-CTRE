@@ -105,9 +105,7 @@ public class Swerve extends TunerSwerveDrivetrain implements SelfChecked {
 
   // faults and the table containing them
   private Set<Fault> _faults = new HashSet<Fault>();
-  private FaultsTable _faultsTable =
-      new FaultsTable(
-          NetworkTableInstance.getDefault().getTable("SelfChecked"), getName() + " Faults");
+  private FaultsTable _faultsTable = new FaultsTable(getName() + " Faults");
   private boolean _hasError = false;
 
   private final SysIdSwerveTranslation _translationCharacterization = new SysIdSwerveTranslation();

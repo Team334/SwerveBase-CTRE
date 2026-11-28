@@ -8,14 +8,18 @@ import com.ctre.phoenix6.hardware.TalonFX;
 import frc.lib.fault.FaultLogger;
 import frc.lib.fault.FaultsTable.Fault;
 import frc.lib.fault.FaultsTable.FaultType;
+import java.util.Arrays;
+import java.util.concurrent.atomic.AtomicBoolean;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.wpilib.simulation.AlertSim;
 
 public class FaultLoggerTest {
   @BeforeEach
   public void setup() {
     setupTests();
+    AlertSim.resetData();
   }
 
   @AfterEach
@@ -90,5 +94,22 @@ public class FaultLoggerTest {
     FaultLogger.update();
 
     assertTrue(FaultLogger.activeFaults().stream().noneMatch(f -> f.type() == FaultType.ERROR));
+  }
+
+  private static boolean activeAlert(String group, String text) {
+    return Arrays.stream(AlertSim.getAll())
+        .anyMatch(a -> a.group.equals(group) && a.text.equals(text) && a.isActive());
+  }
+
+  @Test
+  public void clearedFaultAlertInactiveTotalStays() {
+    var cond = new AtomicBoolean(true);
+    FaultLogger.register(cond::get, "Test Fault", FaultType.ERROR);
+    FaultLogger.update();
+    assertTrue(activeAlert("Active Faults", "Test Fault"));
+    cond.set(false);
+    FaultLogger.update();
+    assertFalse(activeAlert("Active Faults", "Test Fault"));
+    assertTrue(activeAlert("Total Faults", "Test Fault"));
   }
 }

@@ -26,7 +26,8 @@ public abstract class AdvancedSubsystem
   }
 
   public AdvancedSubsystem(NetworkTableInstance ntInst) {
-    _faultsTable = new FaultsTable(ntInst.getTable("SelfChecked"), getName() + " Faults");
+    // ntInst is unused (faults are WPILib Alerts now); kept for API compatibility
+    _faultsTable = new FaultsTable(getName() + " Faults");
   }
 
   /**

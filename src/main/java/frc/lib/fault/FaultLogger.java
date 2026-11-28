@@ -55,20 +55,16 @@ public final class FaultLogger {
   private static final Set<Fault> activeFaults = new HashSet<>();
   private static final Set<Fault> totalFaults = new HashSet<>();
 
-  // NETWORK TABLES
-  private static FaultsTable activeAlerts;
-  private static FaultsTable totalAlerts;
+  // ALERTS
+  private static final FaultsTable activeAlerts = new FaultsTable("Active Faults");
+  private static final FaultsTable totalAlerts = new FaultsTable("Total Faults");
 
   private static boolean _hasBeenSetup = false;
 
   /** Must be called to setup the fault logger. */
   public static void setup(NetworkTableInstance ntInst) {
+    // ntInst is unused now that faults are WPILib Alerts; kept for API compatibility
     if (_hasBeenSetup) return;
-
-    var base = ntInst.getTable("FaultLogger");
-
-    activeAlerts = new FaultsTable(base, "Active Faults");
-    totalAlerts = new FaultsTable(base, "Total Faults");
 
     _hasBeenSetup = true;
   }
@@ -145,7 +141,7 @@ public final class FaultLogger {
     newFaults.clear();
 
     // update() only publishes on change, so publish the emptied sets here
-    if (!RobotState.isFMSAttached() && activeAlerts != null) {
+    if (!RobotState.isFMSAttached()) {
       activeAlerts.set(activeFaults);
       totalAlerts.set(totalFaults);
     }
