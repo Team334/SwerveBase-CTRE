@@ -4,11 +4,15 @@ import static frc.lib.util.UnitTestingUtil.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 import dev.doglog.DogLog;
-import edu.wpi.first.epilogue.Epilogue;
-import edu.wpi.first.epilogue.logging.FileBackend;
-import edu.wpi.first.epilogue.logging.MultiBackend;
-import edu.wpi.first.wpilibj.DriverStation;
-import edu.wpi.first.wpilibj.simulation.DriverStationSim;
+import org.wpilib.epilogue.Epilogue;
+import org.wpilib.epilogue.logging.FileBackend;
+import org.wpilib.epilogue.logging.MultiBackend;
+import org.wpilib.driverstation.MatchState;
+import org.wpilib.driverstation.RobotState;
+import org.wpilib.driverstation.Alliance;
+import org.wpilib.driverstation.MatchType;
+import org.wpilib.driverstation.DriverStationErrors;
+import org.wpilib.simulation.DriverStationSim;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Disabled;
@@ -42,7 +46,7 @@ public class RobotTest {
     DriverStationSim.setFmsAttached(true);
     DriverStationSim.notifyNewData();
 
-    assert DriverStation.isFMSAttached();
+    assert RobotState.isFMSAttached();
 
     _robot.robotPeriodic();
 

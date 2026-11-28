@@ -4,8 +4,8 @@
 
 package frc.robot.subsystems;
 
-import static edu.wpi.first.units.Units.*;
-import static edu.wpi.first.wpilibj2.command.Commands.sequence;
+import static org.wpilib.units.Units.*;
+import static org.wpilib.command2.Commands.sequence;
 
 import choreo.trajectory.SwerveSample;
 import com.ctre.phoenix6.SignalLogger;
@@ -20,32 +20,36 @@ import com.ctre.phoenix6.swerve.SwerveModuleConstants;
 import com.ctre.phoenix6.swerve.SwerveRequest.*;
 import com.ctre.phoenix6.swerve.utility.WheelForceCalculator.Feedforwards;
 import dev.doglog.DogLog;
-import edu.wpi.first.epilogue.Logged;
-import edu.wpi.first.math.MathUtil;
-import edu.wpi.first.math.VecBuilder;
-import edu.wpi.first.math.filter.LinearFilter;
-import edu.wpi.first.math.filter.SlewRateLimiter;
-import edu.wpi.first.math.geometry.Pose2d;
-import edu.wpi.first.math.geometry.Pose3d;
-import edu.wpi.first.math.geometry.Rotation2d;
-import edu.wpi.first.math.kinematics.ChassisSpeeds;
-import edu.wpi.first.math.kinematics.SwerveModulePosition;
-import edu.wpi.first.math.system.plant.DCMotor;
-import edu.wpi.first.math.util.Units;
-import edu.wpi.first.networktables.DoubleArraySubscriber;
-import edu.wpi.first.networktables.DoubleSubscriber;
-import edu.wpi.first.networktables.NetworkTableInstance;
-import edu.wpi.first.units.measure.AngularAcceleration;
-import edu.wpi.first.units.measure.AngularVelocity;
-import edu.wpi.first.units.measure.Distance;
-import edu.wpi.first.wpilibj.DriverStation;
-import edu.wpi.first.wpilibj.DriverStation.Alliance;
-import edu.wpi.first.wpilibj.Notifier;
-import edu.wpi.first.wpilibj.RobotController;
-import edu.wpi.first.wpilibj2.command.Command;
-import edu.wpi.first.wpilibj2.command.Commands;
-import edu.wpi.first.wpilibj2.command.Subsystem;
-import edu.wpi.first.wpilibj2.command.sysid.SysIdRoutine;
+import org.wpilib.epilogue.Logged;
+import org.wpilib.math.util.MathUtil;
+import org.wpilib.math.linalg.VecBuilder;
+import org.wpilib.math.filter.LinearFilter;
+import org.wpilib.math.filter.SlewRateLimiter;
+import org.wpilib.math.geometry.Pose2d;
+import org.wpilib.math.geometry.Pose3d;
+import org.wpilib.math.geometry.Rotation2d;
+import org.wpilib.math.kinematics.ChassisVelocities;
+import org.wpilib.math.kinematics.SwerveModulePosition;
+import org.wpilib.math.system.DCMotor;
+import org.wpilib.math.util.Units;
+import org.wpilib.networktables.DoubleArraySubscriber;
+import org.wpilib.networktables.DoubleSubscriber;
+import org.wpilib.networktables.NetworkTableInstance;
+import org.wpilib.units.measure.AngularAcceleration;
+import org.wpilib.units.measure.AngularVelocity;
+import org.wpilib.units.measure.Distance;
+import org.wpilib.driverstation.MatchState;
+import org.wpilib.driverstation.RobotState;
+import org.wpilib.driverstation.Alliance;
+import org.wpilib.driverstation.MatchType;
+import org.wpilib.driverstation.DriverStationErrors;
+import org.wpilib.driverstation.Alliance;
+import org.wpilib.system.Notifier;
+import org.wpilib.system.RobotController;
+import org.wpilib.command2.Command;
+import org.wpilib.command2.Commands;
+import org.wpilib.command2.Subsystem;
+import org.wpilib.command2.sysid.SysIdRoutine;
 import frc.lib.InputStream;
 import frc.lib.SysId;
 import frc.lib.fault.FaultLogger;
@@ -184,7 +188,7 @@ public class Swerve extends TunerSwerveDrivetrain implements Subsystem, SelfChec
   private final LinearFilter _omegaFilter = LinearFilter.movingAverage(5);
 
   @Logged(name = "Filtered Speeds")
-  private ChassisSpeeds _filteredSpeeds = new ChassisSpeeds();
+  private ChassisVelocities _filteredSpeeds = new ChassisVelocities();
 
   /**
    * Creates a new Swerve.
@@ -254,7 +258,7 @@ public class Swerve extends TunerSwerveDrivetrain implements Subsystem, SelfChec
           DogLog.log("Swerve/Pose", state.Pose);
           DogLog.log("Swerve/Raw Heading", state.RawHeading);
           DogLog.log("Swerve/Speeds", state.Speeds);
-          DogLog.log("Swerve/Desired Speeds", getKinematics().toChassisSpeeds(state.ModuleTargets));
+          DogLog.log("Swerve/Desired Speeds", getKinematics().toChassisVelocities(state.ModuleTargets));
           DogLog.log("Swerve/Module States", state.ModuleStates);
           DogLog.log("Swerve/Desired Module States", state.ModuleTargets);
 
@@ -390,10 +394,10 @@ public class Swerve extends TunerSwerveDrivetrain implements Subsystem, SelfChec
     return runOnce(
             () -> {
               Rotation2d rotation =
-                  DriverStation.getAlliance()
+                  MatchState.getAlliance()
                       .map(
                           allianceColor ->
-                              allianceColor == Alliance.Red ? Rotation2d.k180deg : Rotation2d.kZero)
+                              allianceColor == Alliance.RED ? Rotation2d.k180deg : Rotation2d.kZero)
                       .orElse(Rotation2d.kZero);
 
               resetPose(new Pose2d(getPose().getTranslation(), rotation));
@@ -459,7 +463,7 @@ public class Swerve extends TunerSwerveDrivetrain implements Subsystem, SelfChec
 
               return _holonomicController.calculate(
                           new Pose2d(getPose().getTranslation(), heading.get()), getPose())
-                      .omegaRadiansPerSecond
+                      .omega
                   + omegaFeedforward;
             })
         .beforeStarting(
@@ -481,7 +485,7 @@ public class Swerve extends TunerSwerveDrivetrain implements Subsystem, SelfChec
     _holonomicController.useFilteringTranslation(false);
     _holonomicController.useFilteringHeading(false);
 
-    ChassisSpeeds desiredSpeeds = sample.getChassisSpeeds();
+    ChassisVelocities desiredSpeeds = sample.getChassisVelocities();
     Pose2d desiredPose = sample.getPose();
 
     desiredSpeeds = _holonomicController.calculate(desiredSpeeds, desiredPose, getPose());
@@ -504,16 +508,16 @@ public class Swerve extends TunerSwerveDrivetrain implements Subsystem, SelfChec
     _holonomicController.useFilteringTranslation(false);
     _holonomicController.useFilteringHeading(true);
 
-    ChassisSpeeds desiredSpeeds = sample.getChassisSpeeds();
+    ChassisVelocities desiredSpeeds = sample.getChassisVelocities();
 
-    desiredSpeeds.omegaRadiansPerSecond =
+    desiredSpeeds.omega =
         MathUtil.inputModulus(
                 heading.getRadians() - _previousRotationSetpoint.getRadians(), -Math.PI, Math.PI)
             / Constants.robotPeriod.in(Seconds);
 
     // filter out spikes in heading derivative
-    desiredSpeeds.omegaRadiansPerSecond =
-        _omegaFeedforwardFilter.calculate(desiredSpeeds.omegaRadiansPerSecond);
+    desiredSpeeds.omega =
+        _omegaFeedforwardFilter.calculate(desiredSpeeds.omega);
     _previousRotationSetpoint = heading;
 
     desiredSpeeds =
@@ -541,7 +545,7 @@ public class Swerve extends TunerSwerveDrivetrain implements Subsystem, SelfChec
     return run(() -> {
           _holonomicController.nextSetpoint(getHeading());
 
-          ChassisSpeeds desiredSpeeds =
+          ChassisVelocities desiredSpeeds =
               _holonomicController.calculate(
                   _holonomicController.getSetpointSpeeds(),
                   _holonomicController.getSetpointPose(),
@@ -561,7 +565,7 @@ public class Swerve extends TunerSwerveDrivetrain implements Subsystem, SelfChec
               _holonomicController.reset(
                   getPose(),
                   goalPose.get(),
-                  ChassisSpeeds.fromRobotRelativeSpeeds(getChassisSpeeds(), getHeading()));
+                  ChassisVelocities.fromRobotRelativeSpeeds(getChassisVelocities(), getHeading()));
             })
         .until(_holonomicController::isFinished)
         .withName("Drive To");
@@ -583,12 +587,12 @@ public class Swerve extends TunerSwerveDrivetrain implements Subsystem, SelfChec
   }
 
   /** Wrapper for getting current robot-relative chassis speeds. */
-  public ChassisSpeeds getChassisSpeeds() {
+  public ChassisVelocities getChassisVelocities() {
     return getState().Speeds;
   }
 
   /** Moving-average chassis speeds (robot-relative), for consumers that want less noise. */
-  public ChassisSpeeds getFilteredChassisSpeeds() {
+  public ChassisVelocities getFilteredChassisVelocities() {
     return _filteredSpeeds;
   }
 
@@ -669,17 +673,17 @@ public class Swerve extends TunerSwerveDrivetrain implements Subsystem, SelfChec
 
     var speeds = getState().Speeds;
     _filteredSpeeds =
-        new ChassisSpeeds(
-            _vxFilter.calculate(speeds.vxMetersPerSecond),
-            _vyFilter.calculate(speeds.vyMetersPerSecond),
-            _omegaFilter.calculate(speeds.omegaRadiansPerSecond));
+        new ChassisVelocities(
+            _vxFilter.calculate(speeds.vx),
+            _vyFilter.calculate(speeds.vy),
+            _omegaFilter.calculate(speeds.omega));
 
-    if (!_hasAppliedDriverPerspective || DriverStation.isDisabled()) {
-      DriverStation.getAlliance()
+    if (!_hasAppliedDriverPerspective || RobotState.isDisabled()) {
+      MatchState.getAlliance()
           .ifPresent(
               allianceColor -> {
                 setOperatorPerspectiveForward(
-                    allianceColor == Alliance.Red ? Rotation2d.k180deg : Rotation2d.kZero);
+                    allianceColor == Alliance.RED ? Rotation2d.k180deg : Rotation2d.kZero);
 
                 _hasAppliedDriverPerspective = true;
               });
@@ -844,7 +848,7 @@ public class Swerve extends TunerSwerveDrivetrain implements Subsystem, SelfChec
                 run(
                     () -> {
                       double speed = limiter.calculate(angularVelocity.in(RadiansPerSecond));
-                      setControl(_fieldSpeedsRequest.withSpeeds(new ChassisSpeeds(0, 0, speed)));
+                      setControl(_fieldSpeedsRequest.withSpeeds(new ChassisVelocities(0, 0, speed)));
                     })),
 
             // Measurement sequence

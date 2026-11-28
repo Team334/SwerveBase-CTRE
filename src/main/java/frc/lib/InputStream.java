@@ -5,9 +5,9 @@
 package frc.lib;
 
 import dev.doglog.DogLog;
-import edu.wpi.first.math.MathUtil;
-import edu.wpi.first.math.filter.LinearFilter;
-import edu.wpi.first.math.filter.SlewRateLimiter;
+import org.wpilib.math.util.MathUtil;
+import org.wpilib.math.filter.LinearFilter;
+import org.wpilib.math.filter.SlewRateLimiter;
 import java.util.function.BooleanSupplier;
 import java.util.function.DoubleSupplier;
 import java.util.function.DoubleUnaryOperator;
@@ -151,7 +151,7 @@ public interface InputStream extends DoubleSupplier {
    * @return A clamped stream.
    */
   public default InputStream clamp(double magnitude) {
-    return map(x -> MathUtil.clamp(x, -magnitude, magnitude));
+    return map(x -> Math.clamp(x, -magnitude, magnitude));
   }
 
   /**

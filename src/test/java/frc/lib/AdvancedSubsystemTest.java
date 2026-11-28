@@ -4,11 +4,11 @@
 
 package frc.lib;
 
-import static edu.wpi.first.wpilibj2.command.Commands.*;
+import static org.wpilib.command2.Commands.*;
 import static frc.lib.util.UnitTestingUtil.*;
 import static org.junit.jupiter.api.Assertions.*;
 
-import edu.wpi.first.wpilibj2.command.Command;
+import org.wpilib.command2.Command;
 import frc.lib.fault.FaultsTable.Fault;
 import frc.lib.fault.FaultsTable.FaultType;
 import frc.lib.subsystem.AdvancedSubsystem;

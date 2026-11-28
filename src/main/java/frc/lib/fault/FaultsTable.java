@@ -4,8 +4,8 @@
 
 package frc.lib.fault;
 
-import edu.wpi.first.networktables.NetworkTable;
-import edu.wpi.first.networktables.StringArrayPublisher;
+import org.wpilib.networktables.NetworkTable;
+import org.wpilib.networktables.StringArrayPublisher;
 import java.util.Set;
 
 /** A table on Network Tables that contains non-persistent faults. */

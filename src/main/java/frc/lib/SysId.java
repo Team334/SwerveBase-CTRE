@@ -4,9 +4,9 @@
 
 package frc.lib;
 
-import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
-import edu.wpi.first.wpilibj2.command.sysid.SysIdRoutine;
-import edu.wpi.first.wpilibj2.command.sysid.SysIdRoutine.Direction;
+import org.wpilib.smartdashboard.SmartDashboard;
+import org.wpilib.command2.sysid.SysIdRoutine;
+import org.wpilib.command2.sysid.SysIdRoutine.Direction;
 import java.util.function.BooleanSupplier;
 
 /** Displays SysId routines on SmartDashboard. */

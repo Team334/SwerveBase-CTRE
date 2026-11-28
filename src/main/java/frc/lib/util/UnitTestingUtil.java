@@ -1,17 +1,21 @@
 package frc.lib.util;
 
-import static edu.wpi.first.units.Units.Seconds;
+import static org.wpilib.units.Units.Seconds;
 
 import dev.doglog.DogLog;
-import edu.wpi.first.hal.HAL;
-import edu.wpi.first.networktables.NetworkTableInstance;
-import edu.wpi.first.units.measure.Time;
-import edu.wpi.first.wpilibj.DriverStation;
-import edu.wpi.first.wpilibj.Timer;
-import edu.wpi.first.wpilibj.simulation.DriverStationSim;
-import edu.wpi.first.wpilibj.simulation.SimHooks;
-import edu.wpi.first.wpilibj2.command.Command;
-import edu.wpi.first.wpilibj2.command.CommandScheduler;
+import org.wpilib.hardware.hal.HAL;
+import org.wpilib.networktables.NetworkTableInstance;
+import org.wpilib.units.measure.Time;
+import org.wpilib.driverstation.MatchState;
+import org.wpilib.driverstation.RobotState;
+import org.wpilib.driverstation.Alliance;
+import org.wpilib.driverstation.MatchType;
+import org.wpilib.driverstation.DriverStationErrors;
+import org.wpilib.system.Timer;
+import org.wpilib.simulation.DriverStationSim;
+import org.wpilib.simulation.SimHooks;
+import org.wpilib.command2.Command;
+import org.wpilib.command2.CommandScheduler;
 import frc.lib.fault.FaultLogger;
 
 /** Provides helper methods that run a command when performing unit tests. */
@@ -38,7 +42,7 @@ public class UnitTestingUtil {
     DriverStation.silenceJoystickConnectionWarning(true);
     DriverStationSim.notifyNewData();
 
-    assert DriverStation.isEnabled();
+    assert RobotState.isEnabled();
 
     DogLog.setEnabled(false); // disabling doglog since it logs to the default nt instance
 

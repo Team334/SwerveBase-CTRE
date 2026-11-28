@@ -12,8 +12,12 @@ import com.ctre.phoenix6.hardware.ParentDevice;
 import com.ctre.phoenix6.hardware.Pigeon2;
 import com.ctre.phoenix6.hardware.TalonFX;
 import dev.doglog.DogLog;
-import edu.wpi.first.networktables.NetworkTableInstance;
-import edu.wpi.first.wpilibj.DriverStation;
+import org.wpilib.networktables.NetworkTableInstance;
+import org.wpilib.driverstation.MatchState;
+import org.wpilib.driverstation.RobotState;
+import org.wpilib.driverstation.Alliance;
+import org.wpilib.driverstation.MatchType;
+import org.wpilib.driverstation.DriverStationErrors;
 import frc.lib.fault.FaultsTable.Fault;
 import frc.lib.fault.FaultsTable.FaultType;
 import frc.lib.util.CTREUtil;
@@ -104,8 +108,8 @@ public final class FaultLogger {
 
         if (_enableConsole) {
           switch (f.type()) {
-            case ERROR -> DriverStation.reportError("[Fault Logger] " + f.toString(), false);
-            case WARNING -> DriverStation.reportWarning("[Fault Logger] " + f.toString(), false);
+            case ERROR -> DriverStationErrors.reportError("[Fault Logger] " + f.toString(), false);
+            case WARNING -> DriverStationErrors.reportWarning("[Fault Logger] " + f.toString(), false);
             case INFO -> System.out.println("[Fault Logger] " + f.toString());
           }
         }
@@ -122,7 +126,7 @@ public final class FaultLogger {
       totalFaults.addAll(activeFaults);
 
       // don't log to NT if there is a match going on (just use doglog)
-      if (!DriverStation.isFMSAttached()) {
+      if (!RobotState.isFMSAttached()) {
         activeAlerts.set(activeFaults);
         totalAlerts.set(totalFaults);
       }
@@ -141,7 +145,7 @@ public final class FaultLogger {
     newFaults.clear();
 
     // update() only publishes on change, so publish the emptied sets here
-    if (!DriverStation.isFMSAttached() && activeAlerts != null) {
+    if (!RobotState.isFMSAttached() && activeAlerts != null) {
       activeAlerts.set(activeFaults);
       totalAlerts.set(totalFaults);
     }

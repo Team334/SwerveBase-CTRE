@@ -1,7 +1,7 @@
 package frc.lib.math;
 
-import edu.wpi.first.math.filter.LinearFilter;
-import edu.wpi.first.wpilibj.Timer;
+import org.wpilib.math.filter.LinearFilter;
+import org.wpilib.system.Timer;
 
 /**
  * Automatically resets a supplied LinearFilter after a given timeout has elapsed since the last

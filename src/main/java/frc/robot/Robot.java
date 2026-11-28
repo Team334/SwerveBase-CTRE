@@ -4,33 +4,37 @@
 
 package frc.robot;
 
-import static edu.wpi.first.units.Units.Seconds;
-import static edu.wpi.first.wpilibj2.command.Commands.runOnce;
-import static edu.wpi.first.wpilibj2.command.Commands.sequence;
-import static edu.wpi.first.wpilibj2.command.button.RobotModeTriggers.autonomous;
+import static org.wpilib.units.Units.Seconds;
+import static org.wpilib.command2.Commands.runOnce;
+import static org.wpilib.command2.Commands.sequence;
+import static org.wpilib.command2.button.RobotModeTriggers.autonomous;
 
 import choreo.auto.AutoChooser;
 import com.ctre.phoenix6.SignalLogger;
 import dev.doglog.DogLog;
-import edu.wpi.first.epilogue.Epilogue;
-import edu.wpi.first.epilogue.Logged;
-import edu.wpi.first.epilogue.Logged.Strategy;
-import edu.wpi.first.epilogue.logging.EpilogueBackend;
-import edu.wpi.first.epilogue.logging.FileBackend;
-import edu.wpi.first.epilogue.logging.NTEpilogueBackend;
-import edu.wpi.first.math.geometry.Pose2d;
-import edu.wpi.first.networktables.NetworkTableInstance;
-import edu.wpi.first.util.ClassPreloader;
-import edu.wpi.first.wpilibj.DataLogManager;
-import edu.wpi.first.wpilibj.DriverStation;
-import edu.wpi.first.wpilibj.IterativeRobotBase;
-import edu.wpi.first.wpilibj.PowerDistribution;
-import edu.wpi.first.wpilibj.TimedRobot;
-import edu.wpi.first.wpilibj.Watchdog;
-import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
-import edu.wpi.first.wpilibj2.command.CommandScheduler;
-import edu.wpi.first.wpilibj2.command.StartEndCommand;
-import edu.wpi.first.wpilibj2.command.button.CommandXboxController;
+import org.wpilib.epilogue.Epilogue;
+import org.wpilib.epilogue.Logged;
+import org.wpilib.epilogue.Logged.Strategy;
+import org.wpilib.epilogue.logging.EpilogueBackend;
+import org.wpilib.epilogue.logging.FileBackend;
+import org.wpilib.epilogue.logging.NTEpilogueBackend;
+import org.wpilib.math.geometry.Pose2d;
+import org.wpilib.networktables.NetworkTableInstance;
+import org.wpilib.util.runtime.ClassPreloader;
+import org.wpilib.system.DataLogManager;
+import org.wpilib.driverstation.MatchState;
+import org.wpilib.driverstation.RobotState;
+import org.wpilib.driverstation.Alliance;
+import org.wpilib.driverstation.MatchType;
+import org.wpilib.driverstation.DriverStationErrors;
+import org.wpilib.framework.IterativeRobotBase;
+import org.wpilib.hardware.power.PowerDistribution;
+import org.wpilib.framework.TimedRobot;
+import org.wpilib.system.Watchdog;
+import org.wpilib.smartdashboard.SmartDashboard;
+import org.wpilib.command2.CommandScheduler;
+import org.wpilib.command2.StartEndCommand;
+import org.wpilib.command2.button.CommandXboxController;
 import frc.lib.GcStatsCollector;
 import frc.lib.InputStream;
 import frc.lib.fault.FaultLogger;
@@ -148,8 +152,8 @@ public class Robot extends TimedRobot {
 
     // preloading long-loading classes used on auton init by choreo
     ClassPreloader.preload(
-        "edu.wpi.first.math.geometry.Transform2d",
-        "edu.wpi.first.math.geometry.Twist2d",
+        "org.wpilib.math.geometry.Transform2d",
+        "org.wpilib.math.geometry.Twist2d",
         "java.lang.FdLibm$Hypot",
         "choreo.trajectory.Trajectory",
         "choreo.trajectory.SwerveSample");
@@ -217,7 +221,7 @@ public class Robot extends TimedRobot {
     // block in order for anything in the Command-based framework to work.
     CommandScheduler.getInstance().run();
 
-    if (DriverStation.isFMSAttached() && !_fileOnlySet) {
+    if (RobotState.isFMSAttached() && !_fileOnlySet) {
       setFileOnly(true);
 
       _fileOnlySet = true;
@@ -232,7 +236,7 @@ public class Robot extends TimedRobot {
   }
 
   @Override
-  public void testInit() {
+  public void utilityInit() {
     // Cancels all running commands at the start of test mode.
     CommandScheduler.getInstance().cancelAll();
   }

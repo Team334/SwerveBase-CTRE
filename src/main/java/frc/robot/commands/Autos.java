@@ -1,6 +1,6 @@
 package frc.robot.commands;
 
-import static edu.wpi.first.wpilibj2.command.Commands.sequence;
+import static org.wpilib.command2.Commands.sequence;
 
 import choreo.auto.AutoFactory;
 import choreo.auto.AutoRoutine;

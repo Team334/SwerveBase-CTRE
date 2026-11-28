@@ -1,13 +1,13 @@
 package frc.lib.subsystem;
 
-import static edu.wpi.first.wpilibj2.command.Commands.*;
+import static org.wpilib.command2.Commands.*;
 
 import dev.doglog.DogLog;
-import edu.wpi.first.epilogue.Logged;
-import edu.wpi.first.epilogue.Logged.Strategy;
-import edu.wpi.first.networktables.NetworkTableInstance;
-import edu.wpi.first.wpilibj2.command.Command;
-import edu.wpi.first.wpilibj2.command.SubsystemBase;
+import org.wpilib.epilogue.Logged;
+import org.wpilib.epilogue.Logged.Strategy;
+import org.wpilib.networktables.NetworkTableInstance;
+import org.wpilib.command2.Command;
+import org.wpilib.command2.SubsystemBase;
 import frc.lib.fault.FaultsTable;
 import frc.lib.fault.FaultsTable.Fault;
 import frc.lib.fault.FaultsTable.FaultType;

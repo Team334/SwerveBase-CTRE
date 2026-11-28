@@ -1,9 +1,9 @@
 package frc.lib.subsystem;
 
-import static edu.wpi.first.wpilibj2.command.Commands.*;
+import static org.wpilib.command2.Commands.*;
 
-import edu.wpi.first.wpilibj2.command.Command;
-import edu.wpi.first.wpilibj2.command.SequentialCommandGroup;
+import org.wpilib.command2.Command;
+import org.wpilib.command2.SequentialCommandGroup;
 import frc.lib.fault.FaultsTable.FaultType;
 
 public interface SelfChecked {
