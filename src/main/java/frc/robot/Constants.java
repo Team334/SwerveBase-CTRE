@@ -7,8 +7,10 @@ package frc.robot;
 import static org.wpilib.units.Units.*;
 
 import com.ctre.phoenix6.CANBus;
-import org.wpilib.vision.apriltag.AprilTagFieldLayout;
-import org.wpilib.vision.apriltag.AprilTagFields;
+import org.wpilib.fields.Field;
+import org.wpilib.fields.Fields;
+import org.wpilib.math.geometry.Pose3d;
+import org.wpilib.math.geometry.Rotation3d;
 import org.wpilib.math.geometry.Rotation2d;
 import org.wpilib.math.geometry.Translation2d;
 import org.wpilib.math.system.DCMotor;
@@ -70,20 +72,33 @@ public final class Constants {
   }
 
   public static class FieldConstants {
-    public static final AprilTagFieldLayout tagLayout =
-        AprilTagFieldLayout.loadField(AprilTagFields.k2026RebuiltWelded);
+    /** Field data with its origin at the field center, +X facing away from the red alliance wall. */
+    public static final Field field = Field.loadField(Fields.FRC_2026_REBUILT_WELDED);
+
+    static {
+      centerOrigin(field);
+    }
 
     // uncomment if using the test tag layout
-    // public static final AprilTagFieldLayout tagLayout;
+    // public static final Field field;
 
     // static {
     //   try {
-    //     tagLayout =
-    //         new AprilTagFieldLayout(Filesystem.getDeployDirectory() + "/test-tag-layout.json");
+    //     field =
+    //         Field.loadFromFile(
+    //             Filesystem.getDeployDirectory().toPath().resolve("test-tag-layout.json"));
     //   } catch (Exception e) {
     //     throw new RuntimeException(e);
     //   }
+    //   centerOrigin(field);
     // }
+
+    /** Sets the Center/Red origin: field center, rotated 180 degrees from the blue wall frame. */
+    private static void centerOrigin(Field f) {
+      f.setOrigin(
+          new Pose3d(
+              f.getFieldLength() / 2, f.getFieldWidth() / 2, 0, new Rotation3d(0, 0, Math.PI)));
+    }
   }
 
   public static class VisionConstants {

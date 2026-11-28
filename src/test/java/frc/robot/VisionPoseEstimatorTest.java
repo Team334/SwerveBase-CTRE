@@ -3,11 +3,13 @@ package frc.robot;
 import static frc.lib.util.UnitTestingUtil.*;
 import static org.junit.jupiter.api.Assertions.*;
 
-import org.wpilib.vision.apriltag.AprilTag;
-import org.wpilib.vision.apriltag.AprilTagFieldLayout;
+import frc.robot.utils.FieldFrame;
+import org.wpilib.fields.Field;
+import org.wpilib.fields.FieldTag;
 import org.wpilib.math.geometry.Pose2d;
 import org.wpilib.math.geometry.Pose3d;
 import org.wpilib.math.geometry.Rotation2d;
+import org.wpilib.math.geometry.Transform2d;
 import org.wpilib.math.geometry.Rotation3d;
 import org.wpilib.math.geometry.Transform3d;
 import org.wpilib.math.geometry.Translation3d;
@@ -31,31 +33,47 @@ public class VisionPoseEstimatorTest {
   private VisionPoseEstimator _testCam;
   private VisionSystemSim _visionSystemSim;
 
-  private static AprilTagFieldLayout _fieldLayout;
+  private static Field _fieldLayout;
+  private static List<FieldTag> _robotFrameTags;
 
   // dummy gyro heading function for disambiguation
   private Rotation2d dummyGyroHeading(double t) {
     return Rotation2d.kZero;
   }
 
+  // tags are given in the Center/Red robot frame; stored in the blue frame so getTagPose returns them
+  private static Field makeField(List<FieldTag> robotFrameTags, double length, double width) {
+    var origin = new Pose3d(length / 2, width / 2, 0, new Rotation3d(0, 0, Math.PI));
+    List<FieldTag> blueTags = new ArrayList<>();
+    for (FieldTag tag : robotFrameTags) {
+      blueTags.add(
+          new FieldTag(
+              tag.getID(), origin.transformBy(new Transform3d(Pose3d.kZero, tag.getPose()))));
+    }
+    var field = new Field("test", "test", "test", null, length, width, "FRC", blueTags);
+    field.setOrigin(origin);
+    return field;
+  }
+
   @BeforeAll
   public static void setupField() {
-    List<AprilTag> tags = new ArrayList<>();
+    List<FieldTag> tags = new ArrayList<>();
 
     // add all tags to the field layout
     tags.add(
-        new AprilTag(1, new Pose3d(1, 0, 1.2, new Rotation3d(0, -0.3, -Math.PI)))); // close tag #1
+        new FieldTag(1, new Pose3d(1, 0, 1.2, new Rotation3d(0, -0.3, -Math.PI)))); // close tag #1
     tags.add(
-        new AprilTag(
+        new FieldTag(
             2, new Pose3d(2, 0.5, 0.5, new Rotation3d(0, -0.3, -Math.PI)))); // close tag #2
     tags.add(
-        new AprilTag(3, new Pose3d(5, 0.5, 0.5, new Rotation3d(0, -1, -Math.PI)))); // far tag #1
+        new FieldTag(3, new Pose3d(5, 0.5, 0.5, new Rotation3d(0, -1, -Math.PI)))); // far tag #1
     tags.add(
-        new AprilTag(4, new Pose3d(7, 0.8, 0.8, new Rotation3d(-0.5, -1, -Math.PI)))); // far tag #2
+        new FieldTag(4, new Pose3d(7, 0.8, 0.8, new Rotation3d(-0.5, -1, -Math.PI)))); // far tag #2
     tags.add(
-        new AprilTag(5, new Pose3d(1.5, 0, 1, new Rotation3d(0, 0, -Math.PI)))); // ambigious tag
+        new FieldTag(5, new Pose3d(1.5, 0, 1, new Rotation3d(0, 0, -Math.PI)))); // ambigious tag
 
-    _fieldLayout = new AprilTagFieldLayout(tags, Units.feetToMeters(54), Units.feetToMeters(27));
+    _robotFrameTags = tags;
+    _fieldLayout = makeField(tags, Units.feetToMeters(54), Units.feetToMeters(27));
   }
 
   @BeforeEach
@@ -167,6 +185,28 @@ public class VisionPoseEstimatorTest {
   }
 
   @Test
+  public void estimateIsInCenterRedFrame() {
+    // robot sits at a known blue-frame pose; its Center/Red frame pose is what we expect back
+    var robotFramePose = new Pose2d(0.3, 0.1, Rotation2d.kZero);
+    var bluePose = FieldFrame.ORIGIN_BLUE_FRAME.plus(new Transform2d(Pose2d.kZero, robotFramePose));
+    var expected = FieldFrame.toRobotFrame(bluePose);
+
+    _visionSystemSim.addVisionTargets(
+        new VisionTargetSim(_fieldLayout.getTagPose(2).get(), TargetModel.kAprilTag36h11, 2));
+    _visionSystemSim.update(expected);
+
+    _testCam.update();
+
+    var estimates = _testCam.getNewEstimates();
+    assertEquals(1, estimates.size());
+
+    var pose = estimates.get(0).pose().toPose2d();
+    assertEquals(expected.getX(), pose.getX(), 0.1);
+    assertEquals(expected.getY(), pose.getY(), 0.1);
+    assertEquals(
+        0, Math.abs(pose.getRotation().minus(expected.getRotation()).getDegrees()), 5);
+  }
+  @Test
   public void multiTagEstimate() {
     _visionSystemSim.addAprilTags(_fieldLayout);
     _visionSystemSim.update(Pose2d.kZero);
@@ -195,8 +235,8 @@ public class VisionPoseEstimatorTest {
     // distance validity
     double distance = 0;
 
-    for (AprilTag tag : _fieldLayout.getTags()) {
-      distance += tag.pose.getTranslation().getDistance(Pose3d.kZero.getTranslation());
+    for (FieldTag tag : _fieldLayout.getTags()) {
+      distance += _fieldLayout.getTagPose(tag.getID()).get().getTranslation().getDistance(Pose3d.kZero.getTranslation());
     }
 
     assertEquals(distance / 5, estimate.avgTagDistance(), 1e-2);
@@ -450,8 +490,10 @@ public class VisionPoseEstimatorTest {
   @Test
   public void multiTagIgnoresUnknownTag() {
     _visionSystemSim.addAprilTags(
-        new AprilTagFieldLayout(
-            _fieldLayout.getTags().subList(0, 2), _fieldLayout.getFieldLength(), 1));
+        makeField(
+            _robotFrameTags.subList(0, 2),
+            _fieldLayout.getFieldLength(),
+            _fieldLayout.getFieldWidth()));
     // tag 6 is visible but not in the estimator's field layout
     _visionSystemSim.addVisionTargets(
         new VisionTargetSim(

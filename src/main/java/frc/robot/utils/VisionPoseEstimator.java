@@ -7,7 +7,7 @@ package frc.robot.utils;
 import static org.wpilib.units.Units.Degrees;
 
 import dev.doglog.DogLog;
-import org.wpilib.vision.apriltag.AprilTagFieldLayout;
+import org.wpilib.fields.Field;
 import org.wpilib.epilogue.Logged;
 import org.wpilib.math.util.MathUtil;
 import org.wpilib.math.geometry.Pose3d;
@@ -173,7 +173,7 @@ public class VisionPoseEstimator implements AutoCloseable {
   public static VisionPoseEstimator buildFromConstants(
       VisionPoseEstimatorConstants camConstants, Function<Double, Rotation2d> gyroAtTime) {
     return buildFromConstants(
-        camConstants, NetworkTableInstance.getDefault(), FieldConstants.tagLayout, gyroAtTime);
+        camConstants, NetworkTableInstance.getDefault(), FieldConstants.field, gyroAtTime);
   }
 
   /**
@@ -183,7 +183,7 @@ public class VisionPoseEstimator implements AutoCloseable {
   public static VisionPoseEstimator buildFromConstants(
       VisionPoseEstimatorConstants camConstants,
       NetworkTableInstance ntInst,
-      AprilTagFieldLayout fieldLayout,
+      Field fieldLayout,
       Function<Double, Rotation2d> gyroAtTime) {
     return new VisionPoseEstimator(
         camConstants.camName,
@@ -204,7 +204,7 @@ public class VisionPoseEstimator implements AutoCloseable {
       double multiTagMaxDistance,
       double cameraStdDevsScaler,
       NetworkTableInstance ntInst,
-      AprilTagFieldLayout fieldLayout,
+      Field fieldLayout,
       Function<Double, Rotation2d> gyroAtTime) {
     this.camName = camName;
     this.robotToCam = robotToCam;
@@ -276,7 +276,7 @@ public class VisionPoseEstimator implements AutoCloseable {
   //           .toTranslation2d()
   //           .rotateBy(gyroHeading);
 
-  //   var tagPose = FieldConstants.tagLayout.getTagPose(target.getFiducialId()).get().toPose2d();
+  //   var tagPose = FieldConstants.field.getTagPose(target.getFiducialId()).get().toPose2d();
 
   //   Translation2d fieldToCameraTranslation =
   //       tagPose.getTranslation().plus(camToTagVector.unaryMinus());

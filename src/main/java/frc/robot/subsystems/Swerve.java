@@ -279,7 +279,7 @@ public class Swerve extends TunerSwerveDrivetrain implements Subsystem, SelfChec
       startSimThread();
 
       _visionSystemSim = new VisionSystemSim("main");
-      _visionSystemSim.addAprilTags(FieldConstants.tagLayout);
+      _visionSystemSim.addAprilTags(FieldConstants.field);
 
       _cameras.forEach(cam -> _visionSystemSim.addCamera(cam.getCameraSim(), cam.robotToCam));
     } else {
@@ -652,7 +652,7 @@ public class Swerve extends TunerSwerveDrivetrain implements Subsystem, SelfChec
           (estimate) -> {
             // add all detected tag poses
             for (int id : estimate.detectedTags()) {
-              FieldConstants.tagLayout.getTagPose(id).ifPresent(pose -> _detectedTags.add(pose));
+              FieldConstants.field.getTagPose(id).ifPresent(pose -> _detectedTags.add(pose));
             }
 
             // add robot poses to their corresponding arrays
