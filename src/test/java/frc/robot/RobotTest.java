@@ -3,22 +3,20 @@ package frc.robot;
 import static frc.lib.util.UnitTestingUtil.*;
 import static org.junit.jupiter.api.Assertions.*;
 
-import dev.doglog.DogLog;
-import org.wpilib.epilogue.Epilogue;
-import org.wpilib.epilogue.logging.FileBackend;
-import org.wpilib.epilogue.logging.MultiBackend;
-import org.wpilib.driverstation.MatchState;
-import org.wpilib.driverstation.RobotState;
-import org.wpilib.driverstation.Alliance;
-import org.wpilib.driverstation.MatchType;
-import org.wpilib.driverstation.DriverStationErrors;
-import org.wpilib.simulation.DriverStationSim;
+import java.util.Arrays;
+import java.util.Map;
+import java.util.stream.Collectors;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
+import org.wpilib.backend.DataLogTelemetryBackend;
+import org.wpilib.backend.NetworkTablesTelemetryBackend;
+import org.wpilib.driverstation.RobotState;
+import org.wpilib.hardware.hal.OpModeOption;
+import org.wpilib.hardware.hal.RobotMode;
+import org.wpilib.simulation.DriverStationSim;
+import org.wpilib.telemetry.TelemetryRegistry;
 
-@Disabled
 public class RobotTest {
   private Robot _robot;
 
@@ -38,20 +36,45 @@ public class RobotTest {
   }
 
   @Test
-  public void fmsFileOnly() {
-    // at the start should be both nt and file logging
-    assert Epilogue.getConfig().backend instanceof MultiBackend; // multilogger setup
-    assert DogLog.getOptions().ntPublish().getAsBoolean();
+  public void fmsFileOnlySwitchesOnce() {
+    // RobotBase's NT backend until the fms connects
+    assertInstanceOf(NetworkTablesTelemetryBackend.class, TelemetryRegistry.getBackend(""));
 
     DriverStationSim.setFmsAttached(true);
     DriverStationSim.notifyNewData();
 
-    assert RobotState.isFMSAttached();
+    assertTrue(RobotState.isFMSAttached());
 
     _robot.robotPeriodic();
 
     // once the fms connects, it should be file only
-    assert Epilogue.getConfig().backend instanceof FileBackend;
-    assertFalse(DogLog.getOptions().ntPublish());
+    var after = TelemetryRegistry.getBackend("");
+    assertInstanceOf(DataLogTelemetryBackend.class, after);
+
+    _robot.robotPeriodic();
+
+    assertSame(after, TelemetryRegistry.getBackend(""));
+  }
+
+  @Test
+  public void opModesRegistered() {
+    Map<String, RobotMode> opModes =
+        Arrays.stream(DriverStationSim.getOpModeOptions())
+            .collect(Collectors.toMap(o -> o.name, OpModeOption::getMode));
+
+    assertEquals(
+        Map.ofEntries(
+            Map.entry("Drive", RobotMode.TELEOPERATED),
+            Map.entry("Example", RobotMode.AUTONOMOUS),
+            Map.entry("Self Check", RobotMode.UTILITY),
+            Map.entry("Clear Faults", RobotMode.UTILITY),
+            Map.entry("Reset Pose", RobotMode.UTILITY),
+            Map.entry("Wheel Radius Characterization", RobotMode.UTILITY),
+            Map.entry("Calculate Chassis MOI", RobotMode.UTILITY),
+            Map.entry("Calculate Motor Max Speed/Torque", RobotMode.UTILITY),
+            Map.entry("SysId Translation", RobotMode.UTILITY),
+            Map.entry("SysId Steer", RobotMode.UTILITY),
+            Map.entry("SysId Rotation", RobotMode.UTILITY)),
+        opModes);
   }
 }

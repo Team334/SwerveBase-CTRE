@@ -5,53 +5,39 @@
 package frc.robot;
 
 import static org.wpilib.units.Units.Seconds;
-import static org.wpilib.command2.Commands.runOnce;
-import static org.wpilib.command2.Commands.sequence;
-import static org.wpilib.command2.button.RobotModeTriggers.autonomous;
 
-import choreo.auto.AutoChooser;
 import com.ctre.phoenix6.SignalLogger;
 import dev.doglog.DogLog;
-import org.wpilib.epilogue.Epilogue;
-import org.wpilib.epilogue.Logged;
-import org.wpilib.epilogue.Logged.Strategy;
-import org.wpilib.epilogue.logging.EpilogueBackend;
-import org.wpilib.epilogue.logging.FileBackend;
-import org.wpilib.epilogue.logging.NTEpilogueBackend;
-import org.wpilib.math.geometry.Pose2d;
-import org.wpilib.networktables.NetworkTableInstance;
-import org.wpilib.util.runtime.ClassPreloader;
-import org.wpilib.system.DataLogManager;
-import org.wpilib.driverstation.MatchState;
-import org.wpilib.driverstation.RobotState;
-import org.wpilib.driverstation.Alliance;
-import org.wpilib.driverstation.MatchType;
-import org.wpilib.driverstation.DriverStationErrors;
-import org.wpilib.framework.IterativeRobotBase;
-import org.wpilib.hardware.power.PowerDistribution;
-import org.wpilib.framework.TimedRobot;
-import org.wpilib.system.Watchdog;
-import org.wpilib.smartdashboard.SmartDashboard;
-import org.wpilib.command2.CommandScheduler;
-import org.wpilib.command2.StartEndCommand;
-import org.wpilib.command2.button.CommandXboxController;
 import frc.lib.GcStatsCollector;
 import frc.lib.InputStream;
 import frc.lib.fault.FaultLogger;
-import frc.lib.fault.FaultsTable.FaultType;
 import frc.robot.Constants.Ports;
 import frc.robot.commands.Autos;
 import frc.robot.generated.TunerConstants;
 import frc.robot.subsystems.Swerve;
-import java.lang.reflect.Field;
+import org.wpilib.backend.DataLogTelemetryBackend;
+import org.wpilib.command3.Scheduler;
+import org.wpilib.command3.button.CommandXboxController;
+import org.wpilib.driverstation.RobotState;
+import org.wpilib.driverstation.internal.DriverStationBackend;
+import org.wpilib.epilogue.Epilogue;
+import org.wpilib.epilogue.Logged;
+import org.wpilib.epilogue.Logged.Strategy;
+import org.wpilib.framework.OpModeRobot;
+import org.wpilib.hardware.bus.CANPort;
+import org.wpilib.hardware.power.PowerDistribution;
+import org.wpilib.networktables.NetworkTableInstance;
+import org.wpilib.system.DataLogManager;
+import org.wpilib.telemetry.TelemetryRegistry;
+import org.wpilib.util.runtime.ClassPreloader;
 
 /**
- * The methods in this class are called automatically corresponding to each mode, as described in
- * the TimedRobot documentation. If you change the name of this class or the package after creating
- * this project, you must also update the Main.java file in the project.
+ * The main robot class. OpModes in {@code frc.robot.opmodes} are registered automatically by
+ * {@link OpModeRobot}. If you change the name of this class or the package after creating this
+ * project, you must also update the Main.java file in the project.
  */
 @Logged(strategy = Strategy.OPT_IN)
-public class Robot extends TimedRobot {
+public class Robot extends OpModeRobot {
   // controllers
   private final CommandXboxController _driverController =
       new CommandXboxController(Ports.driverController);
@@ -62,7 +48,8 @@ public class Robot extends TimedRobot {
 
   private final Autos _autos = new Autos(_swerve);
 
-  private final NetworkTableInstance _ntInst;
+  // TODO: confirm the PDH's CAN bus port on SystemCore
+  private final PowerDistribution _pdh = new PowerDistribution(CANPort.CAN_S0);
 
   private final GcStatsCollector _gcStatsCollector = new GcStatsCollector();
 
@@ -82,75 +69,24 @@ public class Robot extends TimedRobot {
    */
   public Robot(NetworkTableInstance ntInst) {
     super(Constants.robotPeriod.in(Seconds));
-    _ntInst = ntInst;
 
     // set up loggers
     DogLog.setOptions(DogLog.getOptions().withCaptureDs(true).withNtTunables(true));
-    DogLog.setPdh(new PowerDistribution());
+    DogLog.setPdh(_pdh);
 
-    setFileOnly(false); // file-only once connected to fms
-
-    Epilogue.bind(this);
+    // Epilogue.bind only accepts a TimedRobot
+    addPeriodic(() -> Epilogue.update(this), getPeriod());
     SignalLogger.start();
 
-    DriverStation.silenceJoystickConnectionWarning(isSimulation());
+    DriverStationBackend.silenceJoystickConnectionAlert(isSimulation());
 
-    FaultLogger.setup(_ntInst);
+    FaultLogger.setup(ntInst);
+    addPeriodic(FaultLogger::update, 1);
 
     configureDriverBindings();
 
-    SmartDashboard.putData(
-        "Reset Pose", runOnce(() -> _swerve.resetPose(Pose2d.kZero)).ignoringDisable(true));
-    SmartDashboard.putData("Reset Heading", _swerve.resetHeading());
-
-    SmartDashboard.putData("Toggle Field Oriented", _swerve.toggleFieldOriented());
-
-    SmartDashboard.putData("Wheel Radius Characterization", _swerve.wheelRadiusCharacterization());
-
-    SmartDashboard.putData("Calculate Chassis MOI", _swerve.calculateMOI());
-    SmartDashboard.putData(
-        "Calculate Motor Max Speed And Torque", _swerve.calculateMotorMaxSpeedAndTorque());
-
-    SmartDashboard.putData(
-        "Robot Self Check",
-        sequence(
-                runOnce(() -> DataLogManager.log("Robot Self Check Started")),
-                _swerve.fullSelfCheck(),
-                runOnce(() -> DataLogManager.log("Robot Self Check Finished")))
-            .withName("Robot Self Check"));
-
-    SmartDashboard.putData(
-        runOnce(FaultLogger::clear).ignoringDisable(true).withName("Clear Faults"));
-    addPeriodic(FaultLogger::update, 1);
-
-    AutoChooser chooser = new AutoChooser();
-    chooser.addRoutine("Example", _autos::example);
-    SmartDashboard.putData("Auto Chooser", chooser);
-
-    autonomous().whileTrue(chooser.selectedCommandScheduler());
-
-    preventChoreoDelay();
-  }
-
-  /** Watchdog config / class preloading needed to prevent choreo delay. */
-  private void preventChoreoDelay() {
-    // something slow about watchdog's printEpochs() when there's a loop overrun (Tracer
-    // printEpochs() DS writes?)
-    // more here: https://www.chiefdelphi.com/t/choreo-autonomous-loop-overruns/495597/21
-    final double loopOverrunWarningPeriod = 10;
-
-    try {
-      Field watchdogField = IterativeRobotBase.class.getDeclaredField("m_watchdog");
-      watchdogField.setAccessible(true);
-      Watchdog watchdog = (Watchdog) watchdogField.get(this);
-      watchdog.setTimeout(loopOverrunWarningPeriod);
-    } catch (Exception e) {
-      FaultLogger.report("Failed to increase watchdog timeout", FaultType.ERROR);
-    }
-
-    CommandScheduler.getInstance().setPeriod(loopOverrunWarningPeriod);
-
     // preloading long-loading classes used on auton init by choreo
+    // more here: https://www.chiefdelphi.com/t/choreo-autonomous-loop-overruns/495597/21
     ClassPreloader.preload(
         "org.wpilib.math.geometry.Transform2d",
         "org.wpilib.math.geometry.Twist2d",
@@ -159,19 +95,14 @@ public class Robot extends TimedRobot {
         "choreo.trajectory.SwerveSample");
   }
 
-  // set logging to be file only or not
-  private void setFileOnly(boolean fileOnly) {
-    DogLog.setOptions(DogLog.getOptions().withNtPublish(!fileOnly));
+  /** The drivetrain, for OpModes. */
+  public Swerve swerve() {
+    return _swerve;
+  }
 
-    if (fileOnly) {
-      Epilogue.getConfig().backend = new FileBackend(DataLogManager.getLog());
-      return;
-    }
-
-    // if doing both file and nt logging, use the datalogger multilogger setup
-    Epilogue.getConfig().backend =
-        EpilogueBackend.multi(
-            new NTEpilogueBackend(_ntInst), new FileBackend(DataLogManager.getLog()));
+  /** The autonomous routines, for OpModes. */
+  public Autos autos() {
+    return _autos;
   }
 
   private void configureDriverBindings() {
@@ -185,44 +116,39 @@ public class Robot extends TimedRobot {
         InputStream.of(_driverController::getRightX).deadband(0.02, 1).negate().signedPow(2);
 
     _swerve.setDefaultCommand(
-        _swerve
-            .drive(
-                baseVelX.scale(_swerve::getDriverTranslationalVelocity),
-                baseVelY.scale(_swerve::getDriverTranslationalVelocity),
-                baseVelOmega.scale(_swerve::getDriverAngularVelocity))
-            .beforeStarting(() -> _swerve.isOpenLoop = true)
-            .withName("Drive"));
+        _swerve.drive(
+            baseVelX.scale(_swerve::getDriverTranslationalVelocity),
+            baseVelY.scale(_swerve::getDriverTranslationalVelocity),
+            baseVelOmega.scale(_swerve::getDriverAngularVelocity)));
 
     _driverController.x().whileTrue(_swerve.brake());
     _driverController.a().onTrue(_swerve.toggleFieldOriented());
     _driverController.y().onTrue(_swerve.resetHeading());
 
-    _driverController
-        .povUp()
-        .toggleOnTrue(
-            new StartEndCommand(
-                () -> _swerve.setDefenseMode(true), () -> _swerve.setDefenseMode(false)));
+    _driverController.dpadUp().toggleOnTrue(_swerve.defenseModeToggle());
   }
 
   /**
    * This function is called every 20 ms, no matter the mode. Use this for items like diagnostics
-   * that you want ran during disabled, autonomous, teleoperated and test.
-   *
-   * <p>This runs after the mode specific periodic functions, but before LiveWindow and
-   * SmartDashboard integrated updating.
+   * that you want ran during disabled, autonomous, teleoperated and utility.
    */
   @Override
   public void robotPeriodic() {
     DogLog.time("Timing/Robot/robotPeriodic()");
 
-    // Runs the Scheduler.  This is responsible for polling buttons, adding newly-scheduled
-    // commands, running already-scheduled commands, removing finished or interrupted commands,
-    // and running subsystem periodic() methods.  This must be called from the robot's periodic
-    // block in order for anything in the Command-based framework to work.
-    CommandScheduler.getInstance().run();
+    // v3 has no automatic subsystem periodic
+    _swerve.periodic();
+
+    // Runs the Scheduler. This is responsible for polling buttons, adding newly-scheduled
+    // commands and running already-scheduled commands. This must be called from the robot's
+    // periodic block in order for anything in the Command-based framework to work.
+    Scheduler.getDefault().run();
 
     if (RobotState.isFMSAttached() && !_fileOnlySet) {
-      setFileOnly(true);
+      // file only at competition: DataLogManager already captures NT under "NT:", so these keys
+      // keep the names they had before the fms connected
+      TelemetryRegistry.registerBackend(
+          "", new DataLogTelemetryBackend(DataLogManager.getLog(), "NT:/Telemetry"));
 
       _fileOnlySet = true;
     }
@@ -236,15 +162,20 @@ public class Robot extends TimedRobot {
   }
 
   @Override
-  public void utilityInit() {
-    // Cancels all running commands at the start of test mode.
-    CommandScheduler.getInstance().cancelAll();
+  public void simulationPeriodic() {
+    _swerve.simulationPeriodic();
   }
 
   @Override
   public void close() {
+    // the DS opmode list is static, so a second Robot in the same JVM could not re-register
+    clearOpModes();
+
     super.close();
 
     _swerve.close();
+
+    DogLog.setPdh(null);
+    _pdh.close();
   }
 }
