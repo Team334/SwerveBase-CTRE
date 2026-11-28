@@ -11,10 +11,12 @@ import dev.doglog.DogLog;
 import frc.lib.GcStatsCollector;
 import frc.lib.InputStream;
 import frc.lib.fault.FaultLogger;
+import frc.lib.fault.FaultsTable.FaultType;
 import frc.robot.Constants.Ports;
 import frc.robot.commands.Autos;
 import frc.robot.generated.TunerConstants;
 import frc.robot.subsystems.Swerve;
+import java.lang.reflect.Field;
 import org.wpilib.backend.DataLogTelemetryBackend;
 import org.wpilib.command3.Scheduler;
 import org.wpilib.command3.button.CommandXboxController;
@@ -28,6 +30,7 @@ import org.wpilib.hardware.bus.CANPort;
 import org.wpilib.hardware.power.PowerDistribution;
 import org.wpilib.networktables.NetworkTableInstance;
 import org.wpilib.system.DataLogManager;
+import org.wpilib.system.Watchdog;
 import org.wpilib.telemetry.TelemetryRegistry;
 import org.wpilib.util.runtime.ClassPreloader;
 
@@ -85,8 +88,26 @@ public class Robot extends OpModeRobot {
 
     configureDriverBindings();
 
-    // preloading long-loading classes used on auton init by choreo
+    preventChoreoDelay();
+  }
+
+  /** Watchdog config / class preloading needed to prevent choreo delay. */
+  private void preventChoreoDelay() {
+    // something slow about watchdog's printEpochs() when there's a loop overrun (Tracer
+    // printEpochs() DS writes?)
     // more here: https://www.chiefdelphi.com/t/choreo-autonomous-loop-overruns/495597/21
+    final double loopOverrunWarningPeriod = 10;
+
+    try {
+      Field watchdogField = OpModeRobot.class.getDeclaredField("m_watchdog");
+      watchdogField.setAccessible(true);
+      Watchdog watchdog = (Watchdog) watchdogField.get(this);
+      watchdog.setTimeout(loopOverrunWarningPeriod);
+    } catch (Exception e) {
+      FaultLogger.report("Failed to increase watchdog timeout", FaultType.ERROR);
+    }
+
+    // preloading long-loading classes used on auton init by choreo
     ClassPreloader.preload(
         "org.wpilib.math.geometry.Transform2d",
         "org.wpilib.math.geometry.Twist2d",

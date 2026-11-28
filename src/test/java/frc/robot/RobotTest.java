@@ -3,6 +3,7 @@ package frc.robot;
 import static frc.lib.util.UnitTestingUtil.*;
 import static org.junit.jupiter.api.Assertions.*;
 
+import java.lang.reflect.Field;
 import java.util.Arrays;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -12,9 +13,11 @@ import org.junit.jupiter.api.Test;
 import org.wpilib.backend.DataLogTelemetryBackend;
 import org.wpilib.backend.NetworkTablesTelemetryBackend;
 import org.wpilib.driverstation.RobotState;
+import org.wpilib.framework.OpModeRobot;
 import org.wpilib.hardware.hal.OpModeOption;
 import org.wpilib.hardware.hal.RobotMode;
 import org.wpilib.simulation.DriverStationSim;
+import org.wpilib.system.Watchdog;
 import org.wpilib.telemetry.TelemetryRegistry;
 
 public class RobotTest {
@@ -54,6 +57,14 @@ public class RobotTest {
     _robot.robotPeriodic();
 
     assertSame(after, TelemetryRegistry.getBackend(""));
+  }
+
+  @Test
+  public void watchdogTimeoutRaised() throws ReflectiveOperationException {
+    Field watchdogField = OpModeRobot.class.getDeclaredField("m_watchdog");
+    watchdogField.setAccessible(true);
+
+    assertEquals(10, ((Watchdog) watchdogField.get(_robot)).getTimeout(), 1e-9);
   }
 
   @Test
