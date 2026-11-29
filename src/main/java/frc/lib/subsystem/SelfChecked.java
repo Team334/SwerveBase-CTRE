@@ -11,6 +11,6 @@ public interface SelfChecked extends Mechanism {
    * immediately.
    */
   public default Command selfCheck() {
-    return run(co -> {}).named(getName() + " Self Check");
+    return run(co -> {}).named(getName() + " Checks");
   }
 }

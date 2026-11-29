@@ -32,7 +32,6 @@ import org.wpilib.math.kinematics.ChassisVelocities;
 import org.wpilib.math.kinematics.SwerveModulePosition;
 import org.wpilib.math.system.DCMotor;
 import org.wpilib.math.util.Units;
-import org.wpilib.networktables.NetworkTableInstance;
 import org.wpilib.tunable.Tunable;
 import org.wpilib.tunable.TunableDouble;
 import org.wpilib.units.measure.AngularAcceleration;
@@ -40,9 +39,6 @@ import org.wpilib.units.measure.AngularVelocity;
 import org.wpilib.units.measure.Distance;
 import org.wpilib.driverstation.MatchState;
 import org.wpilib.driverstation.RobotState;
-import org.wpilib.driverstation.Alliance;
-import org.wpilib.driverstation.MatchType;
-import org.wpilib.driverstation.DriverStationErrors;
 import org.wpilib.driverstation.Alliance;
 import org.wpilib.system.Notifier;
 import org.wpilib.system.RobotController;
@@ -107,6 +103,14 @@ public class Swerve extends TunerSwerveDrivetrain implements SelfChecked {
   private Set<Fault> _faults = new HashSet<Fault>();
   private FaultsTable _faultsTable = new FaultsTable(getName() + " Faults");
   private boolean _hasError = false;
+
+  // calculator tunables, created once: OpModes rebuild the calculator commands on every
+  // selection, and a second publish of the same key leaves an unbound tunable at its default
+  // volts/rad/s^2 for each individual drive motor in the correct order
+  private final Tunable<double[]> _angularkAPerModule =
+      DogLog.tunable("Calculator/Angular kA Per Module", new double[4]);
+  // percentage of max achievable speed and torque, leaving headroom for pose PID
+  private final TunableDouble _headroom = DogLog.tunable("Calculator/Headroom", .8);
 
   private final SysIdSwerveTranslation _translationCharacterization = new SysIdSwerveTranslation();
   private final SysIdSwerveSteerGains _steerCharacterization = new SysIdSwerveSteerGains();
@@ -402,8 +406,8 @@ public class Swerve extends TunerSwerveDrivetrain implements SelfChecked {
   }
 
   /**
-   * Drives the chassis in teleop. Open loop / field oriented behavior is configured with {@link
-   * #isOpenLoop} and {@link #isFieldOriented}.
+   * Drives the chassis in teleop, always open loop. Field oriented behavior is configured with
+   * {@link #isFieldOriented}.
    *
    * @param velX The x velocity in meters per second.
    * @param velY The y velocity in meters per second.
@@ -444,8 +448,8 @@ public class Swerve extends TunerSwerveDrivetrain implements SelfChecked {
   }
 
   /**
-   * Drives the chassis in teleop, with the chassis fixed at a supplied heading. Open loop / field
-   * oriented behavior is configured with {@link #isOpenLoop} and {@link #isFieldOriented}.
+   * Drives the chassis in teleop, closed loop, with the chassis fixed at a supplied heading. Field
+   * oriented behavior is configured with {@link #isFieldOriented}.
    *
    * @param velX The x velocity in meters per second.
    * @param velY The y velocity in meters per second.
@@ -591,13 +595,14 @@ public class Swerve extends TunerSwerveDrivetrain implements SelfChecked {
     return getPose().getRotation();
   }
 
-  /** Returns the robot's estimated rotation at the given timestamp (FPGA time). */
+  /** Returns the robot's estimated rotation at the given timestamp (HAL monotonic time). */
   public Rotation2d getHeadingAtTime(double timestamp) {
     return samplePoseAt(fpgaToCurrentTime(timestamp)).orElse(getPose()).getRotation();
   }
 
-  // shortcut: Phoenix 26.70 dropped Utils.fpgaToCurrentTime; this is its 2026 body with
-  // Timer.getFPGATimestamp() -> getMonotonicTimestamp(). Verify the epochs on SystemCore hardware.
+  // shortcut: Phoenix 26.70 dropped Utils.fpgaToCurrentTime; this is its 2026 non-replay branch
+  // (the isReplay() branch is dropped) with Timer.getFPGATimestamp() -> getMonotonicTimestamp().
+  // Verify the epochs on SystemCore hardware.
   private static double fpgaToCurrentTime(double fpgaTimeSeconds) {
     return (Utils.getCurrentTimeSeconds() - Timer.getMonotonicTimestamp()) + fpgaTimeSeconds;
   }
@@ -769,13 +774,9 @@ public class Swerve extends TunerSwerveDrivetrain implements SelfChecked {
 
   /** Calculates the chassis MOI given angular chassis kA in volts/rad/s^2 per each module. */
   public Command calculateMOI() {
-    // volts/rad/s^2 for each individual drive motor in the correct order
-    final Tunable<double[]> angularkAPerModule =
-        DogLog.tunable("Calculator/Angular kA Per Module", new double[4]);
-
     final DCMotor driveMotor = MotorConstants.krakenX60;
 
-    // no requirements so it runs while disabled
+    // no requirements: it only reads the drivetrain (utility OpModes run it after Enable)
     return Command.noRequirements(
             co -> {
               double chassisTorque = 0;
@@ -783,7 +784,7 @@ public class Swerve extends TunerSwerveDrivetrain implements SelfChecked {
               for (int module = 0; module < 4; module++) {
                 double moduleToCenter = getModuleLocations()[module].getNorm();
                 double moduleForce =
-                    driveMotor.getTorque(driveMotor.getCurrent(0, angularkAPerModule.get()[module]))
+                    driveMotor.getTorque(driveMotor.getCurrent(0, _angularkAPerModule.get()[module]))
                         * TunerConstants.FrontLeft.DriveMotorGearRatio
                         / TunerConstants.FrontLeft.WheelRadius;
 
@@ -802,19 +803,16 @@ public class Swerve extends TunerSwerveDrivetrain implements SelfChecked {
    * current limit.
    */
   public Command calculateMotorMaxSpeedAndTorque() {
-    // percentage of max achievable speed and torque, leaving headroom for pose PID
-    final TunableDouble headroom = DogLog.tunable("Calculator/Headroom", .8);
-
     final DCMotor driveMotor = MotorConstants.krakenX60;
 
     final CurrentLimitsConfigs currentLimitsConfigs = new CurrentLimitsConfigs();
 
-    // no requirements so it runs while disabled
+    // no requirements: it only reads the drive motor configs (utility OpModes run it after Enable)
     return Command.noRequirements(
             co -> {
               double maxSpeed =
                   Units.radiansPerSecondToRotationsPerMinute(
-                      driveMotor.freeSpeed * headroom.get());
+                      driveMotor.freeSpeed * _headroom.get());
 
               double maxTorque = 0;
 
@@ -833,7 +831,7 @@ public class Swerve extends TunerSwerveDrivetrain implements SelfChecked {
                 }
 
                 maxTorque +=
-                    driveMotor.getTorque(currentLimitsConfigs.StatorCurrentLimit) * headroom.get();
+                    driveMotor.getTorque(currentLimitsConfigs.StatorCurrentLimit) * _headroom.get();
               }
 
               maxTorque /= 4;
@@ -955,7 +953,7 @@ public class Swerve extends TunerSwerveDrivetrain implements SelfChecked {
           co.await(selfCheckModule("Back Left", getModule(2)));
           co.await(selfCheckModule("Back Right", getModule(3)));
         })
-        .named(getName() + " Self Check");
+        .named(getName() + " Module Checks");
   }
 
   @Override
