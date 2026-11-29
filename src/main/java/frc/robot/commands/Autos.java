@@ -9,6 +9,7 @@ import frc.lib.fault.FaultLogger;
 import frc.lib.fault.FaultsTable.FaultType;
 import frc.robot.subsystems.Swerve;
 import frc.robot.utils.FieldFrame;
+import java.util.Optional;
 import org.wpilib.command3.Command;
 import org.wpilib.driverstation.Alliance;
 import org.wpilib.driverstation.MatchState;
@@ -32,24 +33,39 @@ public class Autos {
     return FieldFrame.toRobotFrame(traj.getInitialSample(isRed).orElseThrow().getPose());
   }
 
+  private static Pose2d[] robotFramePoses(Trajectory<SwerveSample> traj) {
+    var bluePoses = traj.getPoses();
+    var poses = new Pose2d[bluePoses.length];
+    for (int i = 0; i < poses.length; i++) {
+      poses[i] = FieldFrame.toRobotFrame(bluePoses[i]);
+    }
+    return poses;
+  }
+
   public Command followTrajectory(String name, boolean resetOdometry) {
+    // loaded here, not on the first auto tick: OpModes build this on DS selection, while disabled
+    return followTrajectory(name, Choreo.<SwerveSample>loadTrajectory(name), resetOdometry);
+  }
+
+  /** Follows a loaded trajectory. A missing or sample-less one only reports a fault. */
+  public Command followTrajectory(
+      String name, Optional<Trajectory<SwerveSample>> loaded, boolean resetOdometry) {
+    if (loaded.isEmpty() || loaded.get().samples().isEmpty()) {
+      return Command.noRequirements(
+              co -> FaultLogger.report("Missing or empty trajectory " + name, FaultType.ERROR))
+          .named("Follow " + name);
+    }
+
+    var traj = loaded.get();
+    var bluePath = robotFramePoses(traj);
+    var redPath = robotFramePoses(traj.flipped());
+
     return _swerve
         .run(
             co -> {
-              var loaded = Choreo.<SwerveSample>loadTrajectory(name);
-              if (loaded.isEmpty()) {
-                FaultLogger.report("Missing trajectory " + name, FaultType.ERROR);
-                return;
-              }
-              var traj = loaded.get();
               boolean isRed = MatchState.getAlliance().orElse(Alliance.BLUE) == Alliance.RED;
 
-              var bluePoses = traj.getPoses();
-              var poses = new Pose2d[bluePoses.length];
-              for (int i = 0; i < poses.length; i++) {
-                poses[i] = FieldFrame.toRobotFrame(bluePoses[i]);
-              }
-              DogLog.log("Auto/Current Trajectory", poses);
+              DogLog.log("Auto/Current Trajectory", isRed ? redPath : bluePath);
               DogLog.log("Auto/Current Trajectory Name", traj.name());
               DogLog.log("Auto/Current Trajectory Duration", traj.getTotalTime());
               DogLog.log("Auto/Current Trajectory Is Active", true);
