@@ -52,7 +52,7 @@ public class Robot extends OpModeRobot {
   private final Autos _autos = new Autos(_swerve);
 
   // TODO: confirm the PDH's CAN bus port on SystemCore
-  private final PowerDistribution _pdh = new PowerDistribution(CANPort.CAN_S0);
+  private final PowerDistribution _pdh = new PowerDistribution(CANPort.CAN_S0); // REV = 1, CTRE = 0
 
   private final GcStatsCollector _gcStatsCollector = new GcStatsCollector();
 
