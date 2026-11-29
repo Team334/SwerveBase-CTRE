@@ -13,27 +13,37 @@ import org.junit.jupiter.api.Test;
 import org.wpilib.backend.DataLogTelemetryBackend;
 import org.wpilib.backend.NetworkTablesTelemetryBackend;
 import org.wpilib.driverstation.RobotState;
+import org.wpilib.epilogue.Epilogue;
 import org.wpilib.framework.OpModeRobot;
 import org.wpilib.hardware.hal.OpModeOption;
 import org.wpilib.hardware.hal.RobotMode;
 import org.wpilib.simulation.DriverStationSim;
 import org.wpilib.system.Watchdog;
+import org.wpilib.telemetry.TelemetryBackend;
 import org.wpilib.telemetry.TelemetryRegistry;
 
 public class RobotTest {
   private Robot _robot;
+  private TelemetryBackend _rootBackend;
 
   @BeforeEach
   public void setup() {
     setupTests();
 
     _robot = new Robot(getNtInst());
+
+    // each Robot registers a fresh root backend
+    _rootBackend = TelemetryRegistry.getBackend("");
   }
 
   @AfterEach
   public void close() {
     DriverStationSim.setFmsAttached(false);
     DriverStationSim.notifyNewData();
+
+    // so later tests don't log to the fms DataLog backend; "/Robot" can't be unregistered, but it
+    // routes to this same backend
+    TelemetryRegistry.registerBackend("", _rootBackend);
 
     reset(_robot);
   }
@@ -50,13 +60,24 @@ public class RobotTest {
 
     _robot.robotPeriodic();
 
-    // once the fms connects, it should be file only
+    // once the fms connects, DogLog's root keys should be file only
     var after = TelemetryRegistry.getBackend("");
     assertInstanceOf(DataLogTelemetryBackend.class, after);
+
+    var dogLog = TelemetryRegistry.getBackend("Auto/Current Trajectory");
+    assertInstanceOf(DataLogTelemetryBackend.class, dogLog);
+
+    // while Epilogue, under its root, keeps the original NT backend
+    String epilogueKey = Epilogue.getConfig().root + "/Swerve/Pose";
+    var epilogue = TelemetryRegistry.getBackend(epilogueKey);
+    assertInstanceOf(NetworkTablesTelemetryBackend.class, epilogue);
+    assertSame(_rootBackend, epilogue);
 
     _robot.robotPeriodic();
 
     assertSame(after, TelemetryRegistry.getBackend(""));
+    assertSame(dogLog, TelemetryRegistry.getBackend("Auto/Current Trajectory"));
+    assertSame(epilogue, TelemetryRegistry.getBackend(epilogueKey));
   }
 
   @Test

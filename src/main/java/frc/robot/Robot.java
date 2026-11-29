@@ -166,8 +166,12 @@ public class Robot extends OpModeRobot {
     Scheduler.getDefault().run();
 
     if (RobotState.isFMSAttached() && !_fileOnlySet) {
-      // file only at competition: DataLogManager already captures NT under "NT:", so these keys
-      // keep the names they had before the fms connected
+      // DogLog (root keys) goes file only at competition, Epilogue keeps NT. The root NT backend
+      // moves under Epilogue's root first so it's still registered, not closed, when displaced.
+      TelemetryRegistry.registerBackend(
+          Epilogue.getConfig().root, TelemetryRegistry.getBackend(""));
+      // DataLogManager already captures NT under "NT:", so these keys keep the names they had
+      // before the fms connected
       TelemetryRegistry.registerBackend(
           "", new DataLogTelemetryBackend(DataLogManager.getLog(), "NT:/Telemetry"));
 
