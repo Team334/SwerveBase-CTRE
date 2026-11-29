@@ -11,7 +11,7 @@ import frc.lib.fault.FaultsTable.Fault;
 import frc.lib.fault.FaultsTable.FaultType;
 import frc.robot.commands.Autos;
 import frc.robot.generated.TunerConstants;
-import frc.robot.subsystems.Swerve;
+import frc.robot.mechanisms.Swerve;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.AfterEach;

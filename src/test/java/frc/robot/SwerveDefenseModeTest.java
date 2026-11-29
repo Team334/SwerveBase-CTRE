@@ -6,7 +6,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import com.ctre.phoenix6.configs.CurrentLimitsConfigs;
 import frc.lib.util.UnitTestingUtil;
 import frc.robot.generated.TunerConstants;
-import frc.robot.subsystems.Swerve;
+import frc.robot.mechanisms.Swerve;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

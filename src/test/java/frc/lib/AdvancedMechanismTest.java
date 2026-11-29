@@ -11,14 +11,14 @@ import org.wpilib.command3.Command;
 import org.wpilib.command3.Scheduler;
 import frc.lib.fault.FaultsTable.Fault;
 import frc.lib.fault.FaultsTable.FaultType;
-import frc.lib.subsystem.AdvancedSubsystem;
+import frc.lib.mechanism.AdvancedMechanism;
 import frc.lib.util.UnitTestingUtil;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-public class AdvancedSubsystemTest {
-  private class TestImpl extends AdvancedSubsystem {
+public class AdvancedMechanismTest {
+  private class TestImpl extends AdvancedMechanism {
     public TestImpl() {
       super(UnitTestingUtil.getNtInst());
     }
@@ -40,7 +40,7 @@ public class AdvancedSubsystemTest {
             if (true) addFault("FAULT 3", FaultType.ERROR);
             co.yield();
 
-            // then check the subsystem
+            // then check the mechanism
             if (speed() < 2) addFault("TOO SLOW", FaultType.WARNING);
           })
           .named("Test Self Check");

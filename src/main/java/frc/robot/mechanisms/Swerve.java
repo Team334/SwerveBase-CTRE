@@ -2,7 +2,7 @@
 // Open Source Software; you can modify and/or share it under the terms of
 // the WPILib BSD license file in the root directory of this project.
 
-package frc.robot.subsystems;
+package frc.robot.mechanisms;
 
 import static org.wpilib.units.Units.*;
 
@@ -54,7 +54,7 @@ import frc.lib.fault.FaultsTable;
 import frc.lib.fault.FaultsTable.Fault;
 import frc.lib.fault.FaultsTable.FaultType;
 import frc.lib.math.TimeoutLinearFilter;
-import frc.lib.subsystem.SelfChecked;
+import frc.lib.mechanism.SelfChecked;
 import frc.lib.util.CTREUtil;
 import frc.robot.Constants;
 import frc.robot.Constants.FieldConstants;
@@ -287,10 +287,10 @@ public class Swerve extends TunerSwerveDrivetrain implements SelfChecked {
     }
   }
 
-  // COPIED FROM ADVANCED SUBSYSTEM
+  // COPIED FROM ADVANCED MECHANISM
 
   /**
-   * Returns the name of the command that's currently requiring this subsystem. Is "None" when the
+   * Returns the name of the command that's currently requiring this mechanism. Is "None" when the
    * command in null.
    */
   @Logged(name = "Current Command")
@@ -300,7 +300,7 @@ public class Swerve extends TunerSwerveDrivetrain implements SelfChecked {
     return running.isEmpty() ? "None" : running.get(0).name();
   }
 
-  /** Adds a new fault under this subsystem. */
+  /** Adds a new fault under this mechanism. */
   public final void addFault(String description, FaultType faultType) {
     _hasError = (faultType == FaultType.ERROR);
 
@@ -312,7 +312,7 @@ public class Swerve extends TunerSwerveDrivetrain implements SelfChecked {
     _faultsTable.set(_faults);
   }
 
-  /** Clears this subsystem's faults. */
+  /** Clears this mechanism's faults. */
   public final void clearFaults() {
     _faults.clear();
     _faultsTable.set(_faults);
@@ -320,23 +320,23 @@ public class Swerve extends TunerSwerveDrivetrain implements SelfChecked {
     _hasError = false;
   }
 
-  /** Returns the faults belonging to this subsystem. */
+  /** Returns the faults belonging to this mechanism. */
   public final Set<Fault> getFaults() {
     return _faults;
   }
 
-  /** Returns whether this subsystem contains the following fault. */
+  /** Returns whether this mechanism contains the following fault. */
   public final boolean hasFault(String description, FaultType faultType) {
     return _faults.contains(new Fault(description, faultType));
   }
 
-  /** Returns whether this subsystem has errors (has fault type of error). */
+  /** Returns whether this mechanism has errors (has fault type of error). */
   @Logged(name = "Has Error")
   public final boolean hasError() {
     return _hasError;
   }
 
-  /** Returns a full Command that self checks this Subsystem for pre-match. */
+  /** Returns a full Command that self checks this Mechanism for pre-match. */
   public final Command fullSelfCheck() {
     return run(co -> {
           clearFaults();
@@ -716,7 +716,7 @@ public class Swerve extends TunerSwerveDrivetrain implements SelfChecked {
     }
   }
 
-  /** Call every robot loop; v3 has no automatic subsystem periodic. */
+  /** Call every robot loop; v3 has no automatic mechanism periodic. */
   public void periodic() {
     DogLog.time("Timing/Swerve/periodic()");
 

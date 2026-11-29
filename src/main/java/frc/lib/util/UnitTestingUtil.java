@@ -79,7 +79,7 @@ public class UnitTestingUtil {
   }
 
   /**
-   * Runs CommandScheduler and updates timer repeatedly to fast forward subsystems and run commands.
+   * Runs CommandScheduler and updates timer repeatedly to fast forward mechanisms and run commands.
    *
    * @param ticks The number of times CommandScheduler is run.
    */
@@ -100,7 +100,7 @@ public class UnitTestingUtil {
   }
 
   /**
-   * Runs CommandScheduler and updates timer to fast forward subsystems by 4 seconds and run
+   * Runs CommandScheduler and updates timer to fast forward mechanisms by 4 seconds and run
    * commands.
    */
   public static void fastForward() {

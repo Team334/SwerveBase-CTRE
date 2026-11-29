@@ -15,7 +15,7 @@ import frc.lib.fault.FaultsTable.FaultType;
 import frc.robot.Constants.Ports;
 import frc.robot.commands.Autos;
 import frc.robot.generated.TunerConstants;
-import frc.robot.subsystems.Swerve;
+import frc.robot.mechanisms.Swerve;
 import java.lang.reflect.Field;
 import org.wpilib.backend.DataLogTelemetryBackend;
 import org.wpilib.command3.Scheduler;
@@ -45,7 +45,7 @@ public class Robot extends OpModeRobot {
   private final CommandXboxController _driverController =
       new CommandXboxController(Ports.driverController);
 
-  // subsystems
+  // mechanisms
   @Logged(name = "Swerve")
   private final Swerve _swerve = TunerConstants.createDrivetrain();
 
@@ -157,7 +157,7 @@ public class Robot extends OpModeRobot {
   public void robotPeriodic() {
     DogLog.time("Timing/Robot/robotPeriodic()");
 
-    // v3 has no automatic subsystem periodic
+    // v3 has no automatic mechanism periodic
     _swerve.periodic();
 
     // Runs the Scheduler. This is responsible for polling buttons, adding newly-scheduled

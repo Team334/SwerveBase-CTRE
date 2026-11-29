@@ -1,4 +1,4 @@
-package frc.lib.subsystem;
+package frc.lib.mechanism;
 
 import dev.doglog.DogLog;
 import org.wpilib.epilogue.Logged;
@@ -13,7 +13,7 @@ import java.util.HashSet;
 import java.util.Set;
 
 @Logged(strategy = Strategy.OPT_IN)
-public abstract class AdvancedSubsystem
+public abstract class AdvancedMechanism
     implements SelfChecked, AutoCloseable {
   // faults and the table containing them
   private final Set<Fault> _faults = new HashSet<Fault>();
@@ -21,17 +21,17 @@ public abstract class AdvancedSubsystem
 
   private boolean _hasError = false;
 
-  public AdvancedSubsystem() {
+  public AdvancedMechanism() {
     this(NetworkTableInstance.getDefault());
   }
 
-  public AdvancedSubsystem(NetworkTableInstance ntInst) {
+  public AdvancedMechanism(NetworkTableInstance ntInst) {
     // ntInst is unused (faults are WPILib Alerts now); kept for API compatibility
     _faultsTable = new FaultsTable(getName() + " Faults");
   }
 
   /**
-   * Returns the name of the command that's currently requiring this subsystem. Is "None" when the
+   * Returns the name of the command that's currently requiring this mechanism. Is "None" when the
    * command is null.
    */
   public final String currentCommandName() {
@@ -40,7 +40,7 @@ public abstract class AdvancedSubsystem
     return running.isEmpty() ? "None" : running.get(0).name();
   }
 
-  /** Adds a new fault under this subsystem. */
+  /** Adds a new fault under this mechanism. */
   public final void addFault(String description, FaultType faultType) {
     _hasError = (faultType == FaultType.ERROR);
 
@@ -52,7 +52,7 @@ public abstract class AdvancedSubsystem
     _faultsTable.set(_faults);
   }
 
-  /** Clears this subsystem's faults. */
+  /** Clears this mechanism's faults. */
   public final void clearFaults() {
     _faults.clear();
     _faultsTable.set(_faults);
@@ -60,22 +60,22 @@ public abstract class AdvancedSubsystem
     _hasError = false;
   }
 
-  /** Returns the faults belonging to this subsystem. */
+  /** Returns the faults belonging to this mechanism. */
   public final Set<Fault> getFaults() {
     return _faults;
   }
 
-  /** Returns whether this subsystem contains the following fault. */
+  /** Returns whether this mechanism contains the following fault. */
   public final boolean hasFault(String description, FaultType faultType) {
     return _faults.contains(new Fault(description, faultType));
   }
 
-  /** Returns whether this subsystem has errors (has fault type of error). */
+  /** Returns whether this mechanism has errors (has fault type of error). */
   public final boolean hasError() {
     return _hasError;
   }
 
-  /** Returns a full Command that self checks this Subsystem for pre-match. */
+  /** Returns a full Command that self checks this Mechanism for pre-match. */
   public final Command fullSelfCheck() {
     return run(co -> {
           clearFaults();
@@ -87,7 +87,7 @@ public abstract class AdvancedSubsystem
         .named(getName() + " Self Check");
   }
 
-  /** Call every robot loop; v3 has no automatic subsystem periodic. */
+  /** Call every robot loop; v3 has no automatic mechanism periodic. */
   public void periodic() {
     DogLog.log(getName() + "/Current Command", currentCommandName());
     DogLog.log(getName() + "/Has Error", _hasError);

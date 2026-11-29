@@ -13,12 +13,12 @@
 - Only perform Git operations if explicitly instructed to do so in the immediate prompt.
 
 ## Architecture & Directory Map
-- `src/main/java/frc/robot/Robot.java` — Controller/Trigger bindings, subsystem instantiation, and autonomous chooser.
+- `src/main/java/frc/robot/Robot.java` — Controller/Trigger bindings, mechanism instantiation, and autonomous chooser.
 - `src/main/java/frc/robot/Constants.java` — CAN IDs, ports, physical dimensions, gear ratios, and PID/feedforward gains.
 - `src/main/java/frc/robot/commands/` - Commands like Superstructure and Auto.java.
 - `src/main/java/frc/robot/generated/` - Tuner Constant generated using CTRE app.
-- `src/main/java/frc/robot/subsystems/` — Hardware interfaces and subsystem command builders (one class per physical mechanism).
-- `src/main/java/frc/robot/utils/` - Utility files that are helper files to subsystems.
+- `src/main/java/frc/robot/mechanisms/` — Hardware interfaces and mechanism command builders (one class per physical mechanism).
+- `src/main/java/frc/robot/utils/` - Utility files that are helper files to mechanisms.
 - `src/main/java/frc/lib/` — Library Files that are custom made.
 - `src/main/deploy/` — Choreo paths, autos, and configuration files deployed to SystemCore.
 - `src/main/test/` — Test Checks that are required to pass for the code to deploy.
@@ -36,9 +36,9 @@ AI agents frequently hallucinate Commands v2 patterns. Strictly follow **Command
 - **NO Commands v2 APIs:** Do NOT use `CommandBase`, `SubsystemBase`, `SequentialCommandGroup`, `ParallelCommandGroup`, `runOnce()`, `.withName()`, or `initialize()`/`execute()`/`isFinished()`/`end()` lifecycle overrides.
 - **Use Coroutine Builders:** Write commands as imperative coroutine functions using v3 builders (e.g., `run(coroutine -> { ... }).named("...")`).
 - **Cooperative Yielding Required:** Every loop (`while`, `for`) inside a coroutine command MUST explicitly yield control using `coroutine.yield()`, `coroutine.wait(...)`, `coroutine.waitUntil(...)`, `coroutine.await(...)`, `coroutine.awaitAll(...)`, `coroutine.awaitAny(...)`, or `coroutine.park()`. Never write a busy-wait loop without yielding.
-- **Compositions via Coroutines:** Orchestrate multi-step or multi-subsystem actions inside a parent coroutine using `coroutine.await(childCmd)` for sequential steps and `coroutine.fork(...)` / `coroutine.awaitAll(...)` for concurrent actions.
+- **Compositions via Coroutines:** Orchestrate multi-step or multi-mechanism actions inside a parent coroutine using `coroutine.await(childCmd)` for sequential steps and `coroutine.fork(...)` / `coroutine.awaitAll(...)` for concurrent actions.
 - **Cleanup:** Place cleanup/stop logic after the main loop or in `onExit(...)` so mechanisms stop safely if interrupted or canceled.
-- **Encapsulation:** Keep motor controller and sensor hardware calls strictly inside `subsystems/`. Never access hardware objects directly from `commands/` or `RobotContainer`.
+- **Encapsulation:** Keep motor controller and sensor hardware calls strictly inside `mechanisms/`. Never access hardware objects directly from `commands/` or `RobotContainer`.
 - **Units:** Use WPILib's `edu.wpi.first.units` (`Meters`, `Radians`, `Volts`, `Amps`) or explicitly suffix variable names with units (`kMaxSpeedMetersPerSecond`).
 
 ## Hardware Safety & Strict Guardrails
