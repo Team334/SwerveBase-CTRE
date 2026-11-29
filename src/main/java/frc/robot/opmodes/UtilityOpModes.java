@@ -2,12 +2,16 @@ package frc.robot.opmodes;
 
 import frc.lib.fault.FaultLogger;
 import frc.robot.Robot;
+import frc.robot.utils.FieldFrame;
 import org.wpilib.command3.Command;
 import org.wpilib.math.geometry.Pose2d;
 import org.wpilib.opmode.Utility;
 import org.wpilib.system.DataLogManager;
 
-/** Pit and characterization routines, one OpMode each. */
+/**
+ * Pit and characterization routines, one OpMode each. Selecting one only builds it; its command
+ * runs after Enable.
+ */
 public final class UtilityOpModes {
   private UtilityOpModes() {}
 
@@ -35,8 +39,10 @@ public final class UtilityOpModes {
   @Utility(name = "Reset Pose")
   public static class ResetPose extends CommandOpMode {
     public ResetPose(Robot r) {
+      // the blue corner facing red, as before the Center/Red frame
       super(
-          Command.noRequirements(co -> r.swerve().resetPose(Pose2d.ZERO)).named("Reset Pose"));
+          Command.noRequirements(co -> r.swerve().resetPose(FieldFrame.toRobotFrame(Pose2d.ZERO)))
+              .named("Reset Pose"));
     }
   }
 

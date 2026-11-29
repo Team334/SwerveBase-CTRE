@@ -44,4 +44,11 @@ public class FieldFrameTest {
                 .getDegrees()),
         1e-9);
   }
+
+  @Test
+  void operatorForwardIsZeroForRed() {
+    // +X faces away from the red wall
+    assertEquals(0, FieldFrame.operatorForward(Alliance.RED).getDegrees(), 1e-9);
+    assertEquals(180, Math.abs(FieldFrame.operatorForward(Alliance.BLUE).getDegrees()), 1e-9);
+  }
 }
