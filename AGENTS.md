@@ -11,6 +11,8 @@
 - **NEVER run any `git` commands** (including `git commit`, `git push`, `git checkout`, `git branch`, `git reset`, `git add`, or `git stash`).
 - Leave all file edits uncommitted in the working tree on the current branch.
 - Only perform Git operations if explicitly instructed to do so in the immediate prompt.
+- If asked to open a pull request, end its description with this line, as a large bold heading:
+  `## **This pull request was generated using AI.**`
 
 ## Architecture & Directory Map
 - `src/main/java/frc/robot/Robot.java` — Controller/Trigger bindings, mechanism instantiation, and autonomous chooser.
