@@ -12,12 +12,6 @@ import com.ctre.phoenix6.hardware.ParentDevice;
 import com.ctre.phoenix6.hardware.Pigeon2;
 import com.ctre.phoenix6.hardware.TalonFX;
 import dev.doglog.DogLog;
-import org.wpilib.networktables.NetworkTableInstance;
-import org.wpilib.driverstation.MatchState;
-import org.wpilib.driverstation.RobotState;
-import org.wpilib.driverstation.Alliance;
-import org.wpilib.driverstation.MatchType;
-import org.wpilib.driverstation.DriverStationErrors;
 import frc.lib.fault.FaultsTable.Fault;
 import frc.lib.fault.FaultsTable.FaultType;
 import frc.lib.util.CTREUtil;
@@ -31,6 +25,9 @@ import java.util.Set;
 import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
 import org.photonvision.PhotonCamera;
+import org.wpilib.driverstation.DriverStationErrors;
+import org.wpilib.driverstation.RobotState;
+import org.wpilib.networktables.NetworkTableInstance;
 
 /**
  * FaultLogger allows for faults and errors to be logged and displayed.
@@ -105,7 +102,8 @@ public final class FaultLogger {
         if (_enableConsole) {
           switch (f.type()) {
             case ERROR -> DriverStationErrors.reportError("[Fault Logger] " + f.toString(), false);
-            case WARNING -> DriverStationErrors.reportWarning("[Fault Logger] " + f.toString(), false);
+            case WARNING ->
+                DriverStationErrors.reportWarning("[Fault Logger] " + f.toString(), false);
             case INFO -> System.out.println("[Fault Logger] " + f.toString());
           }
         }

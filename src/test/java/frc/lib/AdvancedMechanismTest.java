@@ -7,8 +7,6 @@ package frc.lib;
 import static frc.lib.util.UnitTestingUtil.*;
 import static org.junit.jupiter.api.Assertions.*;
 
-import org.wpilib.command3.Command;
-import org.wpilib.command3.Scheduler;
 import frc.lib.fault.FaultsTable.Fault;
 import frc.lib.fault.FaultsTable.FaultType;
 import frc.lib.mechanism.AdvancedMechanism;
@@ -16,6 +14,8 @@ import frc.lib.util.UnitTestingUtil;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.wpilib.command3.Command;
+import org.wpilib.command3.Scheduler;
 
 public class AdvancedMechanismTest {
   private class TestImpl extends AdvancedMechanism {

@@ -49,9 +49,7 @@ public class AutosTest {
     // Choreo flips about its own 8.0692 m field width, the robot frame uses WPILib's 8.069 m
     assertEquals(-blue.getY(), red.getY(), 1e-3);
     assertEquals(
-        0,
-        red.getRotation().minus(blue.getRotation().plus(Rotation2d.k180deg)).getRadians(),
-        1e-6);
+        0, red.getRotation().minus(blue.getRotation().plus(Rotation2d.k180deg)).getRadians(), 1e-6);
   }
 
   @Test

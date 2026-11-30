@@ -1,20 +1,19 @@
 package frc.lib.mechanism;
 
 import dev.doglog.DogLog;
-import org.wpilib.epilogue.Logged;
-import org.wpilib.epilogue.Logged.Strategy;
-import org.wpilib.networktables.NetworkTableInstance;
-import org.wpilib.command3.Command;
-import org.wpilib.command3.Scheduler;
 import frc.lib.fault.FaultsTable;
 import frc.lib.fault.FaultsTable.Fault;
 import frc.lib.fault.FaultsTable.FaultType;
 import java.util.HashSet;
 import java.util.Set;
+import org.wpilib.command3.Command;
+import org.wpilib.command3.Scheduler;
+import org.wpilib.epilogue.Logged;
+import org.wpilib.epilogue.Logged.Strategy;
+import org.wpilib.networktables.NetworkTableInstance;
 
 @Logged(strategy = Strategy.OPT_IN)
-public abstract class AdvancedMechanism
-    implements SelfChecked, AutoCloseable {
+public abstract class AdvancedMechanism implements SelfChecked, AutoCloseable {
   // faults and the table containing them
   private final Set<Fault> _faults = new HashSet<Fault>();
   private final FaultsTable _faultsTable;

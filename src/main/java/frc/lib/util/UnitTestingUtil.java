@@ -3,20 +3,17 @@ package frc.lib.util;
 import static org.wpilib.units.Units.Seconds;
 
 import dev.doglog.DogLog;
-import org.wpilib.hardware.hal.HAL;
-import org.wpilib.networktables.NetworkTableInstance;
-import org.wpilib.units.measure.Time;
-import org.wpilib.driverstation.MatchState;
-import org.wpilib.driverstation.RobotState;
-import org.wpilib.driverstation.Alliance;
-import org.wpilib.driverstation.MatchType;
-import org.wpilib.driverstation.internal.DriverStationBackend;
-import org.wpilib.system.Timer;
-import org.wpilib.simulation.DriverStationSim;
-import org.wpilib.simulation.SimHooks;
+import frc.lib.fault.FaultLogger;
 import org.wpilib.command3.Command;
 import org.wpilib.command3.Scheduler;
-import frc.lib.fault.FaultLogger;
+import org.wpilib.driverstation.RobotState;
+import org.wpilib.driverstation.internal.DriverStationBackend;
+import org.wpilib.hardware.hal.HAL;
+import org.wpilib.networktables.NetworkTableInstance;
+import org.wpilib.simulation.DriverStationSim;
+import org.wpilib.simulation.SimHooks;
+import org.wpilib.system.Timer;
+import org.wpilib.units.measure.Time;
 
 /** Provides helper methods that run a command when performing unit tests. */
 public class UnitTestingUtil {

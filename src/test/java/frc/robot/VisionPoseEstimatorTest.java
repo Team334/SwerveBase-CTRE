@@ -3,18 +3,8 @@ package frc.robot;
 import static frc.lib.util.UnitTestingUtil.*;
 import static org.junit.jupiter.api.Assertions.*;
 
-import frc.robot.utils.FieldFrame;
-import org.wpilib.fields.Field;
-import org.wpilib.fields.FieldTag;
-import org.wpilib.math.geometry.Pose2d;
-import org.wpilib.math.geometry.Pose3d;
-import org.wpilib.math.geometry.Rotation2d;
-import org.wpilib.math.geometry.Transform2d;
-import org.wpilib.math.geometry.Rotation3d;
-import org.wpilib.math.geometry.Transform3d;
-import org.wpilib.math.geometry.Translation3d;
-import org.wpilib.math.util.Units;
 import frc.robot.Constants.VisionConstants;
+import frc.robot.utils.FieldFrame;
 import frc.robot.utils.VisionPoseEstimator;
 import frc.robot.utils.VisionPoseEstimator.VisionPoseEstimate;
 import frc.robot.utils.VisionPoseEstimator.VisionPoseEstimatorConstants;
@@ -28,6 +18,16 @@ import org.junit.jupiter.api.Test;
 import org.photonvision.estimation.TargetModel;
 import org.photonvision.simulation.VisionSystemSim;
 import org.photonvision.simulation.VisionTargetSim;
+import org.wpilib.fields.Field;
+import org.wpilib.fields.FieldTag;
+import org.wpilib.math.geometry.Pose2d;
+import org.wpilib.math.geometry.Pose3d;
+import org.wpilib.math.geometry.Rotation2d;
+import org.wpilib.math.geometry.Rotation3d;
+import org.wpilib.math.geometry.Transform2d;
+import org.wpilib.math.geometry.Transform3d;
+import org.wpilib.math.geometry.Translation3d;
+import org.wpilib.math.util.Units;
 
 public class VisionPoseEstimatorTest {
   private VisionPoseEstimator _testCam;
@@ -42,7 +42,8 @@ public class VisionPoseEstimatorTest {
     return Rotation2d.ZERO;
   }
 
-  // tags are given in the Center/Red robot frame; stored in the blue frame so getTagPose returns them
+  // tags are given in the Center/Red robot frame; stored in the blue frame so getTagPose returns
+  // them
   private static Field makeField(List<FieldTag> robotFrameTags, double length, double width) {
     var origin = new Pose3d(length / 2, width / 2, 0, new Rotation3d(0, 0, Math.PI));
     List<FieldTag> blueTags = new ArrayList<>();
@@ -174,11 +175,7 @@ public class VisionPoseEstimatorTest {
 
     // distance validity
     assertEquals(
-        _fieldLayout
-            .getTagPose(2)
-            .get()
-            .getTranslation()
-            .getDistance(Pose3d.ZERO.getTranslation()),
+        _fieldLayout.getTagPose(2).get().getTranslation().getDistance(Pose3d.ZERO.getTranslation()),
         estimate.avgTagDistance(),
         1e-2);
 
@@ -187,11 +184,11 @@ public class VisionPoseEstimatorTest {
     assertNotEquals(new int[] {0, 0, 0}, estimate.stdDevs());
   }
 
-
   // robot at robotPose sees one purpose-built tag 1 m ahead; returns the resulting estimate
   private VisionPoseEstimate estimateAt(Pose2d robotPose) {
     var tagInFront =
-        new Pose3d(robotPose).transformBy(new Transform3d(1, 0, 1.2, new Rotation3d(0, 0, -Math.PI)));
+        new Pose3d(robotPose)
+            .transformBy(new Transform3d(1, 0, 1.2, new Rotation3d(0, 0, -Math.PI)));
     var field =
         makeField(
             List.of(new FieldTag(9, tagInFront)),
@@ -200,7 +197,11 @@ public class VisionPoseEstimatorTest {
     var cam =
         VisionPoseEstimator.buildFromConstants(
             new VisionPoseEstimatorConstants(
-                "bounds-cam" + _extraCams.size(), new Transform3d(new Translation3d(0, 0, 1), new Rotation3d()), 3, 3, 5),
+                "bounds-cam" + _extraCams.size(),
+                new Transform3d(new Translation3d(0, 0, 1), new Rotation3d()),
+                3,
+                3,
+                5),
             getNtInst(),
             field,
             this::dummyGyroHeading);
@@ -231,6 +232,7 @@ public class VisionPoseEstimatorTest {
     double y = -(_fieldLayout.getFieldWidth() / 2 + VisionConstants.yBoundMargin + 0.3);
     assertFalse(estimateAt(new Pose2d(0, y, Rotation2d.ZERO)).isValid());
   }
+
   @Test
   public void estimateIsInCenterRedFrame() {
     // robot sits at a known blue-frame pose; its Center/Red frame pose is what we expect back
@@ -250,9 +252,9 @@ public class VisionPoseEstimatorTest {
     var pose = estimates.get(0).pose().toPose2d();
     assertEquals(expected.getX(), pose.getX(), 0.1);
     assertEquals(expected.getY(), pose.getY(), 0.1);
-    assertEquals(
-        0, Math.abs(pose.getRotation().minus(expected.getRotation()).getDegrees()), 5);
+    assertEquals(0, Math.abs(pose.getRotation().minus(expected.getRotation()).getDegrees()), 5);
   }
+
   @Test
   public void multiTagEstimate() {
     _visionSystemSim.addAprilTags(_fieldLayout);
@@ -283,7 +285,12 @@ public class VisionPoseEstimatorTest {
     double distance = 0;
 
     for (FieldTag tag : _fieldLayout.getTags()) {
-      distance += _fieldLayout.getTagPose(tag.getID()).get().getTranslation().getDistance(Pose3d.ZERO.getTranslation());
+      distance +=
+          _fieldLayout
+              .getTagPose(tag.getID())
+              .get()
+              .getTranslation()
+              .getDistance(Pose3d.ZERO.getTranslation());
     }
 
     assertEquals(distance / 5, estimate.avgTagDistance(), 1e-2);
@@ -318,11 +325,7 @@ public class VisionPoseEstimatorTest {
 
     // distance validity
     assertNotEquals(
-        _fieldLayout
-            .getTagPose(1)
-            .get()
-            .getTranslation()
-            .getDistance(Pose3d.ZERO.getTranslation()),
+        _fieldLayout.getTagPose(1).get().getTranslation().getDistance(Pose3d.ZERO.getTranslation()),
         estimate.avgTagDistance(),
         1e-2);
 
@@ -353,11 +356,7 @@ public class VisionPoseEstimatorTest {
 
     // distance validity (is still accurate in ambigious scenarios)
     assertEquals(
-        _fieldLayout
-            .getTagPose(5)
-            .get()
-            .getTranslation()
-            .getDistance(Pose3d.ZERO.getTranslation()),
+        _fieldLayout.getTagPose(5).get().getTranslation().getDistance(Pose3d.ZERO.getTranslation()),
         estimate.avgTagDistance(),
         1e-2);
 
@@ -394,11 +393,7 @@ public class VisionPoseEstimatorTest {
 
     // distance validity
     assertEquals(
-        _fieldLayout
-            .getTagPose(3)
-            .get()
-            .getTranslation()
-            .getDistance(Pose3d.ZERO.getTranslation()),
+        _fieldLayout.getTagPose(3).get().getTranslation().getDistance(Pose3d.ZERO.getTranslation()),
         estimate.avgTagDistance(),
         1e-2);
 
@@ -439,11 +434,7 @@ public class VisionPoseEstimatorTest {
 
     // distance validity
     assertEquals(
-        (_fieldLayout
-                    .getTagPose(3)
-                    .get()
-                    .getTranslation()
-                    .getDistance(Pose3d.ZERO.getTranslation())
+        (_fieldLayout.getTagPose(3).get().getTranslation().getDistance(Pose3d.ZERO.getTranslation())
                 + _fieldLayout
                     .getTagPose(4)
                     .get()

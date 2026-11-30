@@ -10,8 +10,8 @@ import com.ctre.phoenix6.CANBus;
 import org.wpilib.fields.Field;
 import org.wpilib.fields.Fields;
 import org.wpilib.math.geometry.Pose3d;
-import org.wpilib.math.geometry.Rotation3d;
 import org.wpilib.math.geometry.Rotation2d;
+import org.wpilib.math.geometry.Rotation3d;
 import org.wpilib.math.geometry.Translation2d;
 import org.wpilib.math.system.DCMotor;
 import org.wpilib.math.util.Units;
@@ -72,7 +72,9 @@ public final class Constants {
   }
 
   public static class FieldConstants {
-    /** Field data with its origin at the field center, +X facing away from the red alliance wall. */
+    /**
+     * Field data with its origin at the field center, +X facing away from the red alliance wall.
+     */
     public static final Field field = Field.loadField(Fields.FRC_2026_REBUILT_WELDED);
 
     static {

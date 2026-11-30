@@ -5,20 +5,20 @@ import static org.wpilib.units.Units.*;
 import com.ctre.phoenix6.swerve.utility.WheelForceCalculator;
 import com.ctre.phoenix6.swerve.utility.WheelForceCalculator.Feedforwards;
 import dev.doglog.DogLog;
+import frc.lib.math.FilteredPIDController;
+import frc.robot.Constants;
+import frc.robot.Constants.SwerveConstants;
 import org.wpilib.epilogue.Logged;
-import org.wpilib.math.linalg.VecBuilder;
-import org.wpilib.math.linalg.Vector;
 import org.wpilib.math.controller.ProfiledPIDController;
 import org.wpilib.math.geometry.Pose2d;
 import org.wpilib.math.geometry.Rotation2d;
 import org.wpilib.math.geometry.Translation2d;
 import org.wpilib.math.kinematics.ChassisVelocities;
+import org.wpilib.math.linalg.VecBuilder;
+import org.wpilib.math.linalg.Vector;
 import org.wpilib.math.numbers.N2;
-import org.wpilib.tunable.TunableDouble;
 import org.wpilib.math.trajectory.TrapezoidProfile.Constraints;
-import frc.lib.math.FilteredPIDController;
-import frc.robot.Constants;
-import frc.robot.Constants.SwerveConstants;
+import org.wpilib.tunable.TunableDouble;
 
 /**
  * Combines two things that both bring the chassis toward a desired pose: a motion-profiled
@@ -224,19 +224,16 @@ public class HolonomicController {
       _translationDirection =
           (currentSpeeds.vx == 0 && currentSpeeds.vy == 0)
               ? VecBuilder.fill(1, 0)
-              : VecBuilder.fill(currentSpeeds.vx, currentSpeeds.vy)
-                  .times(-1);
+              : VecBuilder.fill(currentSpeeds.vx, currentSpeeds.vy).times(-1);
     }
 
     // reset profile setpoints
     _translationProfile.reset(
         0,
-        _translationDirection.dot(
-                VecBuilder.fill(currentSpeeds.vx, currentSpeeds.vy))
+        _translationDirection.dot(VecBuilder.fill(currentSpeeds.vx, currentSpeeds.vy))
             / _translationDirection.norm());
 
-    _headingProfile.reset(
-        currentPose.getRotation().getRadians(), currentSpeeds.omega);
+    _headingProfile.reset(currentPose.getRotation().getRadians(), currentSpeeds.omega);
 
     _setpointSpeeds = currentSpeeds;
     _setpointPose = currentPose;
@@ -301,7 +298,8 @@ public class HolonomicController {
    * @param currentPose The current pose.
    * @return New field-relative speeds.
    */
-  public ChassisVelocities calculate(ChassisVelocities baseSpeeds, Pose2d desiredPose, Pose2d currentPose) {
+  public ChassisVelocities calculate(
+      ChassisVelocities baseSpeeds, Pose2d desiredPose, Pose2d currentPose) {
     double translationkP = _translationkP.get();
     double translationkD = _translationkD.get();
     if (translationkP != _appliedTranslationkP || translationkD != _appliedTranslationkD) {

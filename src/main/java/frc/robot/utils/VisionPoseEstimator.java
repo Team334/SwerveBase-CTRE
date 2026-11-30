@@ -7,14 +7,6 @@ package frc.robot.utils;
 import static org.wpilib.units.Units.Degrees;
 
 import dev.doglog.DogLog;
-import org.wpilib.fields.Field;
-import org.wpilib.epilogue.Logged;
-import org.wpilib.math.util.MathUtil;
-import org.wpilib.math.geometry.Pose3d;
-import org.wpilib.math.geometry.Rotation2d;
-import org.wpilib.math.geometry.Rotation3d;
-import org.wpilib.math.geometry.Transform3d;
-import org.wpilib.networktables.NetworkTableInstance;
 import frc.lib.fault.FaultLogger;
 import frc.robot.Constants.FieldConstants;
 import frc.robot.Constants.VisionConstants;
@@ -30,6 +22,14 @@ import org.photonvision.PhotonPoseEstimator.PoseStrategy;
 import org.photonvision.simulation.PhotonCameraSim;
 import org.photonvision.simulation.SimCameraProperties;
 import org.photonvision.targeting.PhotonTrackedTarget;
+import org.wpilib.epilogue.Logged;
+import org.wpilib.fields.Field;
+import org.wpilib.math.geometry.Pose3d;
+import org.wpilib.math.geometry.Rotation2d;
+import org.wpilib.math.geometry.Rotation3d;
+import org.wpilib.math.geometry.Transform3d;
+import org.wpilib.math.util.MathUtil;
+import org.wpilib.networktables.NetworkTableInstance;
 
 /** Handles pose estimation coming from a single PhotonVision camera. */
 public class VisionPoseEstimator implements AutoCloseable {

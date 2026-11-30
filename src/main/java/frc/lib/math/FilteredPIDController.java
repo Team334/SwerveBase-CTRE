@@ -1,7 +1,7 @@
 package frc.lib.math;
 
-import org.wpilib.math.util.MathUtil;
 import org.wpilib.math.filter.LinearFilter;
+import org.wpilib.math.util.MathUtil;
 
 public final class FilteredPIDController {
   private double _kP;

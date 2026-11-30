@@ -19,34 +19,6 @@ import com.ctre.phoenix6.swerve.SwerveModuleConstants;
 import com.ctre.phoenix6.swerve.SwerveRequest.*;
 import com.ctre.phoenix6.swerve.utility.WheelForceCalculator.Feedforwards;
 import dev.doglog.DogLog;
-import org.wpilib.epilogue.Logged;
-import org.wpilib.math.util.MathUtil;
-import org.wpilib.math.linalg.VecBuilder;
-import org.wpilib.math.filter.LinearFilter;
-import org.wpilib.math.filter.SlewRateLimiter;
-import org.wpilib.math.geometry.Pose2d;
-import org.wpilib.math.geometry.Pose3d;
-import org.wpilib.math.geometry.Rotation2d;
-import org.wpilib.math.kinematics.ChassisAccelerations;
-import org.wpilib.math.kinematics.ChassisVelocities;
-import org.wpilib.math.kinematics.SwerveModulePosition;
-import org.wpilib.math.system.DCMotor;
-import org.wpilib.math.util.Units;
-import org.wpilib.tunable.Tunable;
-import org.wpilib.tunable.TunableDouble;
-import org.wpilib.units.measure.AngularAcceleration;
-import org.wpilib.units.measure.AngularVelocity;
-import org.wpilib.units.measure.Distance;
-import org.wpilib.driverstation.MatchState;
-import org.wpilib.driverstation.RobotState;
-import org.wpilib.driverstation.Alliance;
-import org.wpilib.system.Notifier;
-import org.wpilib.system.RobotController;
-import org.wpilib.system.Timer;
-import org.wpilib.command3.Command;
-import org.wpilib.command3.Coroutine;
-import org.wpilib.command3.Scheduler;
-import org.wpilib.command3.sysid.SysIdRoutine;
 import frc.lib.InputStream;
 import frc.lib.SysId;
 import frc.lib.fault.FaultLogger;
@@ -73,6 +45,34 @@ import java.util.List;
 import java.util.Set;
 import java.util.function.Supplier;
 import org.photonvision.simulation.VisionSystemSim;
+import org.wpilib.command3.Command;
+import org.wpilib.command3.Coroutine;
+import org.wpilib.command3.Scheduler;
+import org.wpilib.command3.sysid.SysIdRoutine;
+import org.wpilib.driverstation.Alliance;
+import org.wpilib.driverstation.MatchState;
+import org.wpilib.driverstation.RobotState;
+import org.wpilib.epilogue.Logged;
+import org.wpilib.math.filter.LinearFilter;
+import org.wpilib.math.filter.SlewRateLimiter;
+import org.wpilib.math.geometry.Pose2d;
+import org.wpilib.math.geometry.Pose3d;
+import org.wpilib.math.geometry.Rotation2d;
+import org.wpilib.math.kinematics.ChassisAccelerations;
+import org.wpilib.math.kinematics.ChassisVelocities;
+import org.wpilib.math.kinematics.SwerveModulePosition;
+import org.wpilib.math.linalg.VecBuilder;
+import org.wpilib.math.system.DCMotor;
+import org.wpilib.math.util.MathUtil;
+import org.wpilib.math.util.Units;
+import org.wpilib.system.Notifier;
+import org.wpilib.system.RobotController;
+import org.wpilib.system.Timer;
+import org.wpilib.tunable.Tunable;
+import org.wpilib.tunable.TunableDouble;
+import org.wpilib.units.measure.AngularAcceleration;
+import org.wpilib.units.measure.AngularVelocity;
+import org.wpilib.units.measure.Distance;
 
 public class Swerve extends TunerSwerveDrivetrain implements SelfChecked {
   // teleop requests
@@ -265,7 +265,8 @@ public class Swerve extends TunerSwerveDrivetrain implements SelfChecked {
           DogLog.log("Swerve/Pose", state.Pose);
           DogLog.log("Swerve/Raw Heading", state.RawHeading);
           DogLog.log("Swerve/Speeds", state.Velocity);
-          DogLog.log("Swerve/Desired Speeds", getKinematics().toChassisVelocities(state.ModuleTargets));
+          DogLog.log(
+              "Swerve/Desired Speeds", getKinematics().toChassisVelocities(state.ModuleTargets));
           DogLog.log("Swerve/Module States", state.ModuleVelocities);
           DogLog.log("Swerve/Desired Module States", state.ModuleTargets);
 
@@ -529,8 +530,7 @@ public class Swerve extends TunerSwerveDrivetrain implements SelfChecked {
             / Constants.robotPeriod.in(Seconds);
 
     // filter out spikes in heading derivative
-    desiredSpeeds.omega =
-        _omegaFeedforwardFilter.calculate(desiredSpeeds.omega);
+    desiredSpeeds.omega = _omegaFeedforwardFilter.calculate(desiredSpeeds.omega);
     _previousRotationSetpoint = heading;
 
     desiredSpeeds =
@@ -787,7 +787,8 @@ public class Swerve extends TunerSwerveDrivetrain implements SelfChecked {
               for (int module = 0; module < 4; module++) {
                 double moduleToCenter = getModuleLocations()[module].getNorm();
                 double moduleForce =
-                    driveMotor.getTorque(driveMotor.getCurrent(0, _angularkAPerModule.get()[module]))
+                    driveMotor.getTorque(
+                            driveMotor.getCurrent(0, _angularkAPerModule.get()[module]))
                         * TunerConstants.FrontLeft.DriveMotorGearRatio
                         / TunerConstants.FrontLeft.WheelRadius;
 

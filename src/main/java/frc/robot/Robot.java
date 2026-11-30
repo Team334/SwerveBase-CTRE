@@ -31,9 +31,9 @@ import org.wpilib.system.DataLogManager;
 import org.wpilib.telemetry.TelemetryRegistry;
 
 /**
- * The main robot class. OpModes in {@code frc.robot.opmodes} are registered automatically by
- * {@link OpModeRobot}. If you change the name of this class or the package after creating this
- * project, you must also update the Main.java file in the project.
+ * The main robot class. OpModes in {@code frc.robot.opmodes} are registered automatically by {@link
+ * OpModeRobot}. If you change the name of this class or the package after creating this project,
+ * you must also update the Main.java file in the project.
  */
 @Logged(strategy = Strategy.OPT_IN)
 public class Robot extends OpModeRobot {
