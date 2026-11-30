@@ -4,6 +4,7 @@ import static org.wpilib.units.Units.Seconds;
 
 import dev.doglog.DogLog;
 import frc.lib.fault.FaultLogger;
+import org.wpilib.backend.NetworkTablesTelemetryBackend;
 import org.wpilib.command3.Command;
 import org.wpilib.command3.Scheduler;
 import org.wpilib.driverstation.RobotState;
@@ -13,6 +14,7 @@ import org.wpilib.networktables.NetworkTableInstance;
 import org.wpilib.simulation.DriverStationSim;
 import org.wpilib.simulation.SimHooks;
 import org.wpilib.system.Timer;
+import org.wpilib.telemetry.TelemetryRegistry;
 import org.wpilib.units.measure.Time;
 
 /** Provides helper methods that run a command when performing unit tests. */
@@ -42,6 +44,10 @@ public class UnitTestingUtil {
     assert RobotState.isEnabled();
 
     DogLog.setEnabled(false); // disabling doglog since it logs to the default nt instance
+
+    // what RobotBase does on a robot, but on the test instance; without a backend, direct
+    // Telemetry.log calls print "no backend for path" warnings
+    TelemetryRegistry.registerBackend("", new NetworkTablesTelemetryBackend(_ntInst, "/Telemetry"));
 
     FaultLogger.setup(_ntInst);
     FaultLogger.enableConsole(false);

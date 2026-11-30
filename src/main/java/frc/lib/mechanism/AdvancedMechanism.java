@@ -20,13 +20,30 @@ public abstract class AdvancedMechanism implements SelfChecked, AutoCloseable {
 
   private boolean _hasError = false;
 
+  private final Scheduler _scheduler;
+
   public AdvancedMechanism() {
-    this(NetworkTableInstance.getDefault());
+    this(Scheduler.getDefault());
   }
 
   public AdvancedMechanism(NetworkTableInstance ntInst) {
     // ntInst is unused (faults are WPILib Alerts now); kept for API compatibility
+    this(Scheduler.getDefault());
+  }
+
+  /**
+   * Registers this mechanism (and its default command) with the given scheduler instead of the
+   * default one. Unit tests pass {@link Scheduler#createIndependentScheduler()} so default commands
+   * from earlier tests can't keep running (v3 has no way to unregister them).
+   */
+  public AdvancedMechanism(Scheduler scheduler) {
+    _scheduler = scheduler;
     _faultsTable = new FaultsTable(getName() + " Faults");
+  }
+
+  @Override
+  public Scheduler getRegisteredScheduler() {
+    return _scheduler;
   }
 
   /**
@@ -81,7 +98,7 @@ public abstract class AdvancedMechanism implements SelfChecked, AutoCloseable {
           // fork instead of until(): this outer command runs after its child each tick, so it
           // cancels the self check in the same tick an error is added, before the child resumes.
           var check = co.fork(selfCheck()).getForkedCommands().get(0).command();
-          co.waitUntil(() -> hasError() || !Scheduler.getDefault().isRunning(check));
+          co.waitUntil(() -> hasError() || !getRegisteredScheduler().isRunning(check));
         })
         .named(getName() + " Self Check");
   }

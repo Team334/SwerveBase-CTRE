@@ -6,6 +6,7 @@ package frc.lib;
 
 import static org.wpilib.units.Units.Seconds;
 
+import java.util.function.BooleanSupplier;
 import org.wpilib.command3.Command;
 import org.wpilib.command3.sysid.SysIdRoutine;
 import org.wpilib.command3.sysid.SysIdRoutine.Direction;
@@ -20,15 +21,27 @@ public class SysId {
    * @param routine The SysId Routine.
    */
   public static Command fullRoutine(String name, SysIdRoutine routine) {
+    return fullRoutine(name, routine, () -> false, () -> false);
+  }
+
+  /**
+   * Same as {@link #fullRoutine(String, SysIdRoutine)}, but each test ends early when its stop
+   * condition is true. Use this for mechanisms with limited travel (arms, elevators).
+   *
+   * @param stopForward Ends the forward tests (ex: the mechanism is near its upper limit).
+   * @param stopReverse Ends the reverse tests (ex: the mechanism is near its lower limit).
+   */
+  public static Command fullRoutine(
+      String name, SysIdRoutine routine, BooleanSupplier stopForward, BooleanSupplier stopReverse) {
     return Command.noRequirements(
             co -> {
-              co.await(routine.quasistatic(Direction.FORWARD));
+              co.await(routine.quasistatic(Direction.FORWARD).until(stopForward).named("QF"));
               co.wait(Seconds.of(1));
-              co.await(routine.quasistatic(Direction.REVERSE));
+              co.await(routine.quasistatic(Direction.REVERSE).until(stopReverse).named("QR"));
               co.wait(Seconds.of(1));
-              co.await(routine.dynamic(Direction.FORWARD));
+              co.await(routine.dynamic(Direction.FORWARD).until(stopForward).named("DF"));
               co.wait(Seconds.of(1));
-              co.await(routine.dynamic(Direction.REVERSE));
+              co.await(routine.dynamic(Direction.REVERSE).until(stopReverse).named("DR"));
             })
         .named(name + " SysId");
   }
