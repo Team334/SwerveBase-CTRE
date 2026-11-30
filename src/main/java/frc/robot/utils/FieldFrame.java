@@ -27,11 +27,19 @@ public final class FieldFrame {
     return new Translation2d(vx, vy).rotateBy(ORIGIN_BLUE_FRAME.getRotation().unaryMinus());
   }
 
-  /** Converts pose, velocity and acceleration; t, omega, alpha and module forces are unchanged. */
+  /** Converts pose, velocity, acceleration and module forces; t, omega and alpha are unchanged. */
   public static SwerveSample toRobotFrame(SwerveSample s) {
     var pose = toRobotFrame(s.getPose());
     var v = rotateVector(s.vx, s.vy);
     var a = rotateVector(s.ax, s.ay);
+    // module forces are field-relative too (Choreo's alliance flip negates them)
+    double[] fx = new double[s.moduleForcesX().length];
+    double[] fy = new double[s.moduleForcesY().length];
+    for (int i = 0; i < fx.length; i++) {
+      var f = rotateVector(s.moduleForcesX()[i], s.moduleForcesY()[i]);
+      fx[i] = f.getX();
+      fy[i] = f.getY();
+    }
     return new SwerveSample(
         s.t,
         pose.getX(),
@@ -43,8 +51,8 @@ public final class FieldFrame {
         a.getX(),
         a.getY(),
         s.alpha,
-        s.moduleForcesX(),
-        s.moduleForcesY());
+        fx,
+        fy);
   }
 
   public static Rotation2d operatorForward(Alliance alliance) {

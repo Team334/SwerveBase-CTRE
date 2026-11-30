@@ -2,6 +2,7 @@ package frc.robot.utils;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import choreo.trajectory.SwerveSample;
 import frc.robot.Constants.FieldConstants;
 import org.junit.jupiter.api.Test;
 import org.wpilib.driverstation.Alliance;
@@ -50,5 +51,22 @@ public class FieldFrameTest {
     // +X faces away from the red wall
     assertEquals(0, FieldFrame.operatorForward(Alliance.RED).getDegrees(), 1e-9);
     assertEquals(180, Math.abs(FieldFrame.operatorForward(Alliance.BLUE).getDegrees()), 1e-9);
+  }
+
+  @Test
+  void moduleForcesRotateWithFrame() {
+    // Choreo module forces are field-relative (its alliance flip negates them), so they rotate
+    // with the frame; module order is robot-relative and stays the same.
+    var blue =
+        new SwerveSample(
+            0, 1, 1, 0, 0, 0, 0, 0, 0, 0, new double[] {1, 2, 3, 4}, new double[] {5, 6, 7, 8});
+    var robot = FieldFrame.toRobotFrame(blue);
+    for (int i = 0; i < 4; i++) {
+      var f = FieldFrame.rotateVector(blue.moduleForcesX()[i], blue.moduleForcesY()[i]);
+      assertEquals(f.getX(), robot.moduleForcesX()[i], 1e-9);
+      assertEquals(f.getY(), robot.moduleForcesY()[i], 1e-9);
+    }
+    assertEquals(-1, robot.moduleForcesX()[0], 1e-9);
+    assertEquals(-5, robot.moduleForcesY()[0], 1e-9);
   }
 }
