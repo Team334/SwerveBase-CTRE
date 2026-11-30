@@ -5,6 +5,7 @@ import java.lang.management.GarbageCollectorMXBean;
 import java.lang.management.ManagementFactory;
 import java.util.List;
 
+/** Logs JVM garbage collection time and count since the last call, under {@code GC/}. */
 public class GcStatsCollector {
   private List<GarbageCollectorMXBean> gcBeans = ManagementFactory.getGarbageCollectorMXBeans();
   private final long[] lastTimes = new long[gcBeans.size()];

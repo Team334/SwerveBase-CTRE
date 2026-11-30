@@ -3,6 +3,11 @@ package frc.lib.math;
 import org.wpilib.math.filter.LinearFilter;
 import org.wpilib.math.util.MathUtil;
 
+/**
+ * PD controller whose derivative term uses the measured and setpoint velocities, with an optional
+ * low-pass filter on the setpoint velocity to smooth out setpoint jumps. Used by {@link
+ * frc.robot.utils.HolonomicController} for pose following.
+ */
 public final class FilteredPIDController {
   private double _kP;
   private double _kD;
