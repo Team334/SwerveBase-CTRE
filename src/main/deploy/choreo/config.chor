@@ -1,72 +1,101 @@
 {
  "name":"config",
- "version":1,
+ "version":2,
  "type":"Swerve",
  "variables":{
   "expressions":{},
-  "poses":{}
+  "poses":{
+   "LeftTail":{
+    "x":{
+     "exp":"5.626 m",
+     "val":5.626
+    },
+    "y":{
+     "exp":"7.457 m",
+     "val":7.457
+    },
+    "heading":{
+     "exp":"0 rad",
+     "val":0.0
+    }
+   },
+   "RightTail":{
+    "x":{
+     "exp":"5.626 m",
+     "val":5.626
+    },
+    "y":{
+     "exp":"0.606 m",
+     "val":0.606
+    },
+    "heading":{
+     "exp":"0 rad",
+     "val":0.0
+    }
+   }
+  }
  },
  "config":{
   "frontLeft":{
    "x":{
-    "exp":"10.5 in",
-    "val":0.2667
+    "exp":"8.875 in",
+    "val":0.225425
    },
    "y":{
-    "exp":"10.5 in",
-    "val":0.2667
+    "exp":"8.875 in",
+    "val":0.225425
    }
   },
   "backLeft":{
    "x":{
-    "exp":"-10.5 in",
-    "val":-0.2667
+    "exp":"-8.875 in",
+    "val":-0.225425
    },
    "y":{
-    "exp":"10.5 in",
-    "val":0.2667
+    "exp":"8.875 in",
+    "val":0.225425
    }
   },
   "mass":{
-   "exp":"75 lbs",
-   "val":34.01942775
+   "exp":"130 lbs",
+   "val":58.9670081
   },
   "inertia":{
-   "exp":"6.883 kg m ^ 2",
-   "val":6.883
+   "exp":"8.234 kg m ^ 2",
+   "val":8.234
   },
   "gearing":{
-   "exp":"7.363636364",
-   "val":7.363636364
+   "exp":"6.026785714285714",
+   "val":6.026785714285714
   },
   "radius":{
-   "exp":"2.167 in",
-   "val":0.055041799999999995
+   "exp":"1.9447 in",
+   "val":0.04939538
   },
   "vmax":{
-   "exp":"485.89966375522135 rad / s",
-   "val":485.8996637552213
+   "exp":"4852 rpm",
+   "val":508.1002518405892
   },
   "tmax":{
-   "exp":"2.327950310559006 N m",
-   "val":2.327950310559006
+   "exp":"1.2239 N m",
+   "val":1.2239
   },
   "cof":{
-   "exp":"1.5",
-   "val":1.5
+   "exp":"100",
+   "val":100.0
   },
   "bumper":{
    "front":{
-    "exp":"16 in",
-    "val":0.4064
+    "exp":"24.5 in",
+    "val":0.6223
    },
    "side":{
-    "exp":"16 in",
-    "val":0.4064
+    "exp":"17.75 in",
+    "val":0.45085
    },
    "back":{
-    "exp":"16 in",
-    "val":0.4064
+    "exp":"17 in",
+    "val":0.4318
    }
   },
   "differentialTrackWidth":{
@@ -74,5 +103,11 @@
    "val":0.5588
   }
  },
- "generationFeatures":[]
+ "generationFeatures":[],
+ "codegen":{
+  "root":null,
+  "genVars":true,
+  "genTrajData":true,
+  "useChoreoLib":true
+ }
 }
