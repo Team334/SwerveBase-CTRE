@@ -24,8 +24,8 @@ import org.wpilib.epilogue.Epilogue;
 import org.wpilib.epilogue.Logged;
 import org.wpilib.epilogue.Logged.Strategy;
 import org.wpilib.framework.OpModeRobot;
-import org.wpilib.hardware.bus.CANPort;
 import org.wpilib.hardware.power.PowerDistribution;
+import org.wpilib.hardware.power.PowerDistribution.ModuleType;
 import org.wpilib.networktables.NetworkTableInstance;
 import org.wpilib.system.DataLogManager;
 import org.wpilib.telemetry.TelemetryRegistry;
@@ -47,8 +47,8 @@ public class Robot extends OpModeRobot {
 
   private final Autos _autos = new Autos(_swerve);
 
-  // TODO: confirm the PDH's CAN bus port on SystemCore
-  private final PowerDistribution _pdh = new PowerDistribution(CANPort.CAN_S0); // REV = 1, CTRE = 0
+  private final PowerDistribution _pdh =
+      new PowerDistribution(Ports.pdhBus, Ports.pdhId, ModuleType.REV);
 
   private final GcStatsCollector _gcStatsCollector = new GcStatsCollector();
 

@@ -32,6 +32,7 @@ import frc.robot.Constants;
 import frc.robot.Constants.FieldConstants;
 import frc.robot.Constants.MotorConstants;
 import frc.robot.Constants.SwerveConstants;
+import frc.robot.Constants.VisionConstants;
 import frc.robot.Robot;
 import frc.robot.generated.TunerConstants;
 import frc.robot.generated.TunerConstants.TunerSwerveDrivetrain;
@@ -74,6 +75,14 @@ import org.wpilib.units.measure.AngularAcceleration;
 import org.wpilib.units.measure.AngularVelocity;
 import org.wpilib.units.measure.Distance;
 
+/**
+ * The CTRE swerve drivetrain as a Commands v3 mechanism: driver/auto/characterization commands,
+ * odometry fused with PhotonVision, fault checks and simulation.
+ *
+ * <p>It extends CTRE's drivetrain, so it implements {@link frc.lib.mechanism.SelfChecked} (a {@code
+ * Mechanism}) instead of extending {@link frc.lib.mechanism.AdvancedMechanism}; the fault methods
+ * below are copied from there. Call {@link #periodic()} from {@code robotPeriodic()}.
+ */
 public class Swerve extends TunerSwerveDrivetrain implements SelfChecked {
   // teleop requests
   private final RobotCentric _robotCentricRequest = new RobotCentric();
@@ -170,7 +179,15 @@ public class Swerve extends TunerSwerveDrivetrain implements SelfChecked {
   @Logged(name = "Ignore Vision Estimates")
   private boolean _ignoreVisionEstimates = false;
 
-  private final List<VisionPoseEstimator> _cameras = List.of();
+  @Logged(name = VisionConstants.frontCamName)
+  private final VisionPoseEstimator _frontCam =
+      VisionPoseEstimator.buildFromConstants(VisionConstants.frontCam, this::getHeadingAtTime);
+
+  @Logged(name = VisionConstants.backCamName)
+  private final VisionPoseEstimator _backCam =
+      VisionPoseEstimator.buildFromConstants(VisionConstants.backCam, this::getHeadingAtTime);
+
+  private final List<VisionPoseEstimator> _cameras = List.of(_frontCam, _backCam);
 
   private final List<VisionPoseEstimate> _newEstimates = new ArrayList<>();
 

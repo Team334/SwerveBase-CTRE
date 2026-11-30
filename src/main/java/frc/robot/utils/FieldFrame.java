@@ -7,7 +7,13 @@ import org.wpilib.math.geometry.Pose2d;
 import org.wpilib.math.geometry.Rotation2d;
 import org.wpilib.math.geometry.Translation2d;
 
-/** Converts blue-wall-frame data (Choreo, field files) into the robot's Center/Red frame. */
+/**
+ * Converts blue-wall-frame data (Choreo, field files) into the robot's Center/Red frame.
+ *
+ * <p>TODO: ChoreoLib 2027.0.0-alpha-3 is a transitional build that still uses the 2026 (blue
+ * corner) schema. When Choreo moves trajectories to the center origin, stop converting Choreo
+ * samples here or they will be converted twice. https://github.com/SleipnirGroup/Choreo/pull/1514
+ */
 public final class FieldFrame {
   /** Where the Center/Red origin sits in the blue-wall frame. */
   public static final Pose2d ORIGIN_BLUE_FRAME = FieldConstants.field.getOrigin().toPose2d();

@@ -7,12 +7,16 @@ package frc.robot;
 import static org.wpilib.units.Units.*;
 
 import com.ctre.phoenix6.CANBus;
+import frc.robot.utils.VisionPoseEstimator.VisionPoseEstimatorConstants;
 import org.wpilib.fields.Field;
 import org.wpilib.fields.Fields;
+import org.wpilib.hardware.bus.CANPort;
 import org.wpilib.math.geometry.Pose3d;
 import org.wpilib.math.geometry.Rotation2d;
 import org.wpilib.math.geometry.Rotation3d;
+import org.wpilib.math.geometry.Transform3d;
 import org.wpilib.math.geometry.Translation2d;
+import org.wpilib.math.geometry.Translation3d;
 import org.wpilib.math.system.DCMotor;
 import org.wpilib.math.util.Units;
 import org.wpilib.units.AngleUnit;
@@ -61,6 +65,10 @@ public final class Constants {
 
   public static class Ports {
     public static final int driverController = 0;
+
+    // TODO: confirm which SystemCore CAN bus the PDH is wired to
+    public static final CANPort pdhBus = CANPort.CAN_S0;
+    public static final int pdhId = 1; // REV PDH default CAN ID (CTRE PDP is 0)
   }
 
   public static class MotorConstants {
@@ -117,6 +125,31 @@ public final class Constants {
     public static final double xBoundMargin = 0.01;
     public static final double yBoundMargin = 0.01;
     public static final double zBoundMargin = 0.01;
+
+    // TODO: test cameras at made-up mounting points (front/back, 8 in up, pitched 15 deg up);
+    // replace with the real robot's cameras
+    public static final String frontCamName = "front-cam";
+    public static final String backCamName = "back-cam";
+
+    public static final VisionPoseEstimatorConstants frontCam =
+        new VisionPoseEstimatorConstants(
+            frontCamName,
+            new Transform3d(
+                new Translation3d(Units.inchesToMeters(12), 0, Units.inchesToMeters(8)),
+                new Rotation3d(0, -Units.degreesToRadians(15), 0)),
+            0.2,
+            4,
+            6);
+
+    public static final VisionPoseEstimatorConstants backCam =
+        new VisionPoseEstimatorConstants(
+            backCamName,
+            new Transform3d(
+                new Translation3d(-Units.inchesToMeters(12), 0, Units.inchesToMeters(8)),
+                new Rotation3d(0, -Units.degreesToRadians(15), Math.PI)),
+            0.2,
+            4,
+            6);
   }
 
   public static class SwerveConstants {
