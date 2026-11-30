@@ -1,1 +1,21 @@
-{"0": "CTRE Devices & Fault Tests", "1": "Vision Estimator & Tests", "2": "Robot & OpModeRobot Setup", "3": "Swerve Module Physics", "4": "Holonomic Path Control", "5": "OpModes & Controller", "6": "Tuner Module Configs", "7": "AdvancedMechanism & Faults", "8": "Agent Directory Map", "9": "Choreo Autos & Field Frame", "10": "Input Streams & Filters", "11": "Agent v3 & Safety Rules", "12": "Swerve Drive Requests", "13": "CI & Feature Docs", "14": "Test Utilities & Defense", "15": "Swerve v3 Commands", "16": "CommandOpMode", "17": "Lifecycle Overrides", "18": "Swerve Pose & Heading", "19": "2027 Logging Design", "20": "Gradle Wrapper", "21": "Mechanism Interface", "22": "Robot Entry Point", "23": "Superstructure Stub", "24": "Git & Safety Rules", "25": "Hardware Guardrails", "26": "Migration Risks", "27": "Gradle Settings", "28": "Build Script", "29": "CLAUDE.md Pointer"}
+{
+  "0": "CTRE Devices & Fault Tests",
+  "1": "Vision Estimator & Tests",
+  "2": "Robot & OpModeRobot Setup",
+  "6": "Tuner Module Configs",
+  "7": "AdvancedMechanism & Faults",
+  "8": "Agent Directory Map",
+  "10": "Input Streams & Filters",
+  "11": "Agent v3 & Safety Rules",
+  "13": "CI & Feature Docs",
+  "19": "2027 Logging Design",
+  "20": "Gradle Wrapper",
+  "22": "Robot Entry Point",
+  "23": "Superstructure Stub",
+  "24": "Git & Safety Rules",
+  "25": "Hardware Guardrails",
+  "26": "Migration Risks",
+  "27": "Gradle Settings",
+  "28": "Build Script",
+  "29": "CLAUDE.md Pointer"
+}
