@@ -116,6 +116,9 @@ public class Swerve extends TunerSwerveDrivetrain implements SelfChecked {
   private final SysIdSwerveSteerGains _steerCharacterization = new SysIdSwerveSteerGains();
   private final SysIdSwerveRotation _rotationCharacterization = new SysIdSwerveRotation();
 
+  // v3 SysIdRoutine logs the same state strings as 2026 ("quasistatic-forward", ...), so the
+  // CTRE SignalLogger flow is unchanged. TODO: on the first real run, confirm the Phoenix 26.70
+  // hoot -> wpilog export loads in the 2027 SysId app (not testable in sim).
   private final SysIdRoutine _translationRoutine =
       new SysIdRoutine(
           new SysIdRoutine.Config(
