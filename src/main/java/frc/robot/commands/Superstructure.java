@@ -6,7 +6,7 @@ package frc.robot.commands;
 
 /**
  * Contains factory methods for commands that involve the whole superstructure of the robot (require
- * multiple subsystems).
+ * multiple mechanisms).
  */
 public class Superstructure {
   private Superstructure() {

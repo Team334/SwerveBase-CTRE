@@ -4,15 +4,15 @@
 
 package frc.lib.fault;
 
-import edu.wpi.first.networktables.NetworkTable;
-import edu.wpi.first.networktables.StringArrayPublisher;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Set;
+import org.wpilib.util.Alert;
 
-/** A table on Network Tables that contains non-persistent faults. */
-public class FaultsTable {
-  private final StringArrayPublisher errors;
-  private final StringArrayPublisher warnings;
-  private final StringArrayPublisher infos;
+/** A group of WPILib Alerts that mirrors a set of faults. */
+public class FaultsTable implements AutoCloseable {
+  private final String group;
+  private final Map<Fault, Alert> alerts = new HashMap<>();
 
   /** An individual fault, containing necessary information. */
   public static record Fault(String description, FaultType type) {
@@ -35,7 +35,7 @@ public class FaultsTable {
 
   /**
    * The type of fault, used for detecting whether the fallible is in a failure state and displaying
-   * to NetworkTables.
+   * as alerts.
    */
   public static enum FaultType {
     INFO,
@@ -43,27 +43,33 @@ public class FaultsTable {
     ERROR
   }
 
-  public FaultsTable(NetworkTable base, String name) {
-    NetworkTable table = base.getSubTable(name);
-
-    table.getStringTopic(".type").publish().set("Alerts"); // set to alerts widget
-
-    errors = table.getStringArrayTopic("errors").publish();
-    warnings = table.getStringArrayTopic("warnings").publish();
-    infos = table.getStringArrayTopic("infos").publish();
+  public FaultsTable(String group) {
+    this.group = group;
   }
 
+  /** Activates the alert of every fault in the set and deactivates all other known alerts. */
   public void set(Set<Fault> faults) {
-    errors.set(filteredStrings(faults, FaultType.ERROR));
-    warnings.set(filteredStrings(faults, FaultType.WARNING));
-    infos.set(filteredStrings(faults, FaultType.INFO));
+    for (Fault f : faults) {
+      alerts.computeIfAbsent(
+          f,
+          k ->
+              new Alert(
+                  group,
+                  k.toString(),
+                  k.description(),
+                  switch (k.type()) {
+                    case ERROR -> Alert.Level.HIGH;
+                    case WARNING -> Alert.Level.MEDIUM;
+                    case INFO -> Alert.Level.LOW;
+                  }));
+    }
+    alerts.forEach((f, a) -> a.set(faults.contains(f)));
   }
 
-  // Returns an array of descriptions of all faults that match the specified type.
-  private String[] filteredStrings(Set<Fault> faults, FaultType type) {
-    return faults.stream()
-        .filter(a -> a.type() == type)
-        .map(Fault::description)
-        .toArray(String[]::new);
+  /** Destroys every alert. The table stays usable and recreates alerts as faults come back. */
+  @Override
+  public void close() {
+    alerts.values().forEach(Alert::close);
+    alerts.clear();
   }
 }

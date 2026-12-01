@@ -4,29 +4,35 @@
 
 package frc.robot;
 
-import static edu.wpi.first.units.Units.*;
+import static org.wpilib.units.Units.*;
 
 import com.ctre.phoenix6.CANBus;
-import edu.wpi.first.apriltag.AprilTagFieldLayout;
-import edu.wpi.first.apriltag.AprilTagFields;
-import edu.wpi.first.math.geometry.Rotation2d;
-import edu.wpi.first.math.geometry.Translation2d;
-import edu.wpi.first.math.system.plant.DCMotor;
-import edu.wpi.first.math.util.Units;
-import edu.wpi.first.units.AngleUnit;
-import edu.wpi.first.units.AngularVelocityUnit;
-import edu.wpi.first.units.DistanceUnit;
-import edu.wpi.first.units.LinearVelocityUnit;
-import edu.wpi.first.units.measure.AngularAcceleration;
-import edu.wpi.first.units.measure.AngularVelocity;
-import edu.wpi.first.units.measure.Current;
-import edu.wpi.first.units.measure.Frequency;
-import edu.wpi.first.units.measure.LinearAcceleration;
-import edu.wpi.first.units.measure.LinearVelocity;
-import edu.wpi.first.units.measure.Mass;
-import edu.wpi.first.units.measure.MomentOfInertia;
-import edu.wpi.first.units.measure.Per;
-import edu.wpi.first.units.measure.Time;
+import frc.robot.utils.VisionPoseEstimator.VisionPoseEstimatorConstants;
+import org.wpilib.fields.Field;
+import org.wpilib.fields.Fields;
+import org.wpilib.hardware.bus.CANPort;
+import org.wpilib.math.geometry.Pose3d;
+import org.wpilib.math.geometry.Rotation2d;
+import org.wpilib.math.geometry.Rotation3d;
+import org.wpilib.math.geometry.Transform3d;
+import org.wpilib.math.geometry.Translation2d;
+import org.wpilib.math.geometry.Translation3d;
+import org.wpilib.math.system.DCMotor;
+import org.wpilib.math.util.Units;
+import org.wpilib.units.AngleUnit;
+import org.wpilib.units.AngularVelocityUnit;
+import org.wpilib.units.DistanceUnit;
+import org.wpilib.units.LinearVelocityUnit;
+import org.wpilib.units.measure.AngularAcceleration;
+import org.wpilib.units.measure.AngularVelocity;
+import org.wpilib.units.measure.Current;
+import org.wpilib.units.measure.Frequency;
+import org.wpilib.units.measure.LinearAcceleration;
+import org.wpilib.units.measure.LinearVelocity;
+import org.wpilib.units.measure.Mass;
+import org.wpilib.units.measure.MomentOfInertia;
+import org.wpilib.units.measure.Per;
+import org.wpilib.units.measure.Time;
 
 /**
  * The Constants class provides a convenient place for teams to hold robot-wide numerical or boolean
@@ -59,6 +65,10 @@ public final class Constants {
 
   public static class Ports {
     public static final int driverController = 0;
+
+    // TODO: confirm which SystemCore CAN bus the PDH is wired to
+    public static final CANPort pdhBus = CANPort.CAN_S0;
+    public static final int pdhId = 1; // REV PDH default CAN ID (CTRE PDP is 0)
   }
 
   public static class MotorConstants {
@@ -70,20 +80,37 @@ public final class Constants {
   }
 
   public static class FieldConstants {
-    public static final AprilTagFieldLayout tagLayout =
-        AprilTagFieldLayout.loadField(AprilTagFields.k2026RebuiltWelded);
+    /**
+     * Field data with its origin at the field center, +X facing away from the red alliance wall.
+     */
+    public static final Field field = Field.loadField(Fields.FRC_2026_REBUILT_WELDED);
+
+    static {
+      centerOrigin(field);
+    }
 
     // uncomment if using the test tag layout
-    // public static final AprilTagFieldLayout tagLayout;
+    // public static final Field field;
 
     // static {
     //   try {
-    //     tagLayout =
-    //         new AprilTagFieldLayout(Filesystem.getDeployDirectory() + "/test-tag-layout.json");
+    //     field =
+    //         Field.loadFromFile(
+    //             org.wpilib.system.Filesystem.getDeployDirectory()
+    //                 .toPath()
+    //                 .resolve("test-tag-layout.json"));
     //   } catch (Exception e) {
     //     throw new RuntimeException(e);
     //   }
+    //   centerOrigin(field);
     // }
+
+    /** Sets the Center/Red origin: field center, rotated 180 degrees from the blue wall frame. */
+    private static void centerOrigin(Field f) {
+      f.setOrigin(
+          new Pose3d(
+              f.getFieldLength() / 2, f.getFieldWidth() / 2, 0, new Rotation3d(0, 0, Math.PI)));
+    }
   }
 
   public static class VisionConstants {
@@ -98,6 +125,31 @@ public final class Constants {
     public static final double xBoundMargin = 0.01;
     public static final double yBoundMargin = 0.01;
     public static final double zBoundMargin = 0.01;
+
+    // TODO: test cameras at made-up mounting points (front/back, 8 in up, pitched 15 deg up);
+    // replace with the real robot's cameras
+    public static final String frontCamName = "front-cam";
+    public static final String backCamName = "back-cam";
+
+    public static final VisionPoseEstimatorConstants frontCam =
+        new VisionPoseEstimatorConstants(
+            frontCamName,
+            new Transform3d(
+                new Translation3d(Units.inchesToMeters(12), 0, Units.inchesToMeters(8)),
+                new Rotation3d(0, -Units.degreesToRadians(15), 0)),
+            0.2,
+            4,
+            6);
+
+    public static final VisionPoseEstimatorConstants backCam =
+        new VisionPoseEstimatorConstants(
+            backCamName,
+            new Transform3d(
+                new Translation3d(-Units.inchesToMeters(12), 0, Units.inchesToMeters(8)),
+                new Rotation3d(0, -Units.degreesToRadians(15), Math.PI)),
+            0.2,
+            4,
+            6);
   }
 
   public static class SwerveConstants {
@@ -112,6 +164,12 @@ public final class Constants {
 
     public static final LinearVelocity driverTranslationalVelocity = MetersPerSecond.of(4);
     public static final AngularVelocity driverAngularVelocity = RadiansPerSecond.of(Math.PI);
+
+    public static final Current defenseSlipCurrent =
+        Amps.of(120); // TODO: tune, must exceed both tuned slip currents
+    public static final Current defenseDriveSupplyLimit = Amps.of(60);
+    public static final LinearVelocity defenseTranslationalVelocity = MetersPerSecond.of(4.5);
+    public static final AngularVelocity defenseAngularVelocity = RadiansPerSecond.of(Math.PI * 2.5);
 
     public static final LinearVelocity profileTranslationalVelocity = MetersPerSecond.of(1);
     public static final LinearAcceleration profileTranslationalAcceleration =

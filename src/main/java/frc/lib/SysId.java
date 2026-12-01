@@ -4,51 +4,65 @@
 
 package frc.lib;
 
-import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
-import edu.wpi.first.wpilibj2.command.sysid.SysIdRoutine;
-import edu.wpi.first.wpilibj2.command.sysid.SysIdRoutine.Direction;
 import java.util.function.BooleanSupplier;
+import org.wpilib.command3.Command;
+import org.wpilib.command3.sysid.SysIdRoutine;
+import org.wpilib.command3.sysid.SysIdRoutine.Direction;
 
-/** Displays SysId routines on SmartDashboard. */
+/** Helpers for running SysId routines. */
 public class SysId {
-  public static boolean displayRoutines = false;
+  /** The four SysId tests. Each one runs as its own OpMode (see {@code SysIdOpModes}). */
+  public enum Test {
+    FORWARD_QUASISTATIC("Forward Quasistatic", true, Direction.FORWARD),
+    REVERSE_QUASISTATIC("Reverse Quasistatic", true, Direction.REVERSE),
+    FORWARD_DYNAMIC("Forward Dynamic", false, Direction.FORWARD),
+    REVERSE_DYNAMIC("Reverse Dynamic", false, Direction.REVERSE);
 
-  /**
-   * Displays a single routine to SmartDashboard.
-   *
-   * @param name The base name of this routine (ex: "Swerve Translation" or "Arm Rotation").
-   * @param routine The SysId Routine.
-   */
-  public static void displayRoutine(String name, SysIdRoutine routine) {
-    displayRoutine(name, routine, () -> false, () -> false);
+    private final String _label;
+    private final boolean _quasistatic;
+    private final Direction _direction;
+
+    Test(String label, boolean quasistatic, Direction direction) {
+      _label = label;
+      _quasistatic = quasistatic;
+      _direction = direction;
+    }
+
+    @Override
+    public String toString() {
+      return _label;
+    }
   }
 
   /**
-   * Displays a single routine to SmartDashboard.
+   * Returns a command that runs one SysId test.
    *
    * @param name The base name of this routine (ex: "Swerve Translation" or "Arm Rotation").
    * @param routine The SysId Routine.
-   * @param stopForwardTest A boolean supplier that stops the forward test, could be triggered by a
-   *     sensor for example.
-   * @param stopReverseTest A boolean supplier that stops the reverse test, could be triggered by a
-   *     sensor for example.
+   * @param test Which of the four tests to run.
    */
-  public static void displayRoutine(
+  public static Command test(String name, SysIdRoutine routine, Test test) {
+    return test(name, routine, test, () -> false, () -> false);
+  }
+
+  /**
+   * Same as {@link #test(String, SysIdRoutine, Test)}, but the test ends early when its stop
+   * condition is true. Use this for mechanisms with limited travel (arms, elevators).
+   *
+   * @param stopForward Ends the forward tests (ex: the mechanism is near its upper limit).
+   * @param stopReverse Ends the reverse tests (ex: the mechanism is near its lower limit).
+   */
+  public static Command test(
       String name,
       SysIdRoutine routine,
-      BooleanSupplier stopForwardTest,
-      BooleanSupplier stopReverseTest) {
-    if (!displayRoutines) return;
+      Test test,
+      BooleanSupplier stopForward,
+      BooleanSupplier stopReverse) {
+    var command =
+        test._quasistatic ? routine.quasistatic(test._direction) : routine.dynamic(test._direction);
 
-    SmartDashboard.putData(
-        name + " Forward Quasistatic",
-        routine.quasistatic(Direction.kForward).until(stopForwardTest));
-    SmartDashboard.putData(
-        name + " Reverse Quasistatic",
-        routine.quasistatic(Direction.kReverse).until(stopReverseTest));
-    SmartDashboard.putData(
-        name + " Forward Dynamic", routine.dynamic(Direction.kForward).until(stopForwardTest));
-    SmartDashboard.putData(
-        name + " Reverse Dynamic", routine.dynamic(Direction.kReverse).until(stopReverseTest));
+    return command
+        .until(test._direction == Direction.FORWARD ? stopForward : stopReverse)
+        .named(name + " " + test);
   }
 }
