@@ -96,16 +96,18 @@ private final SysIdRoutine _routine =
         new SysIdRoutine.SysIdMechanism(
             volts -> _motor.setControl(_voltageRequest.withOutput(volts)), null, this));
 
-public Command sysId() {
-  return SysId.fullRoutine("Elevator", _routine);   // runs all 4 tests in order
+public Command sysId(SysId.Test test) {
+  return SysId.test("Elevator", _routine, test);   // one of the 4 tests
 }
 ```
 
-Then add a `@Utility` OpMode that runs it (see the SysId ones in `UtilityOpModes`).
+Then add four `@Utility` OpModes, one per test (copy a block from `SysIdOpModes`), e.g.
+`super(r.elevator().sysId(Test.FORWARD_QUASISTATIC))`. Comment out the blocks you aren't using.
 
-- `SysId.fullRoutine` runs the four tests in order with a 1 s pause between:
-  **quasistatic forward → quasistatic reverse → dynamic forward → dynamic reverse**. Quasistatic is
-  a slow voltage ramp, dynamic is a voltage step.
+- The four tests: **forward quasistatic, reverse quasistatic, forward dynamic, reverse dynamic**.
+  Quasistatic is a slow voltage ramp, dynamic is a voltage step.
+- For limited travel, `SysId.test(name, routine, test, stopForward, stopReverse)` ends the forward
+  tests when `stopForward` is true and the reverse tests when `stopReverse` is true.
 - **Mechanisms with limited travel** (elevators, arms): the routine only outputs voltage; it will
   drive into hard stops. Keep soft limits on, start the mechanism near the middle, and shorten the
   timeout / step voltage so each test ends before the end of travel. One Chief Delphi approach:
@@ -117,10 +119,11 @@ Then add a `@Utility` OpMode that runs it (see the SysId ones in `UtilityOpModes
 
 ## Step 2: run it and get the log
 
-1. Deploy, select the SysId utility OpMode, **Enable**. Stand clear; disable if anything goes wrong.
+1. Deploy. For each of the four OpModes: select it, **Enable**, let it finish (or **Disable** before
+   the end of travel), then select the next. Stand clear; disable if anything goes wrong.
 2. `SignalLogger.start()` runs from robot startup, so CTRE writes a `.hoot` log with the motor
-   signals and the `state` string. All four tests must be in **one** log; if you re-run, use a new
-   log.
+   signals and the `state` string. All four tests must be in **one** log, so run them without
+   restarting robot code; if you re-run, restart code to start a new log.
 3. In **Phoenix Tuner X → Log Extractor**, download the `.hoot` and **Convert** it to **WPILOG**
    ([CTRE Log Extractor](https://v6.docs.ctr-electronics.com/en/latest/docs/tuner/tools/log-extractor.html)).
    Don't use third-party converters. Logs from devices without Phoenix Pro export a limited signal

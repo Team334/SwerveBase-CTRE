@@ -673,19 +673,19 @@ public class Swerve extends TunerSwerveDrivetrain implements SelfChecked {
         .named("Defense Mode");
   }
 
-  /** Runs the full SysId routine for the drive motors. */
-  public Command translationSysId() {
-    return SysId.fullRoutine("Swerve Translation", _translationRoutine);
+  /** Runs one SysId test for the drive motors. */
+  public Command translationSysId(SysId.Test test) {
+    return SysId.test("Swerve Translation", _translationRoutine, test);
   }
 
-  /** Runs the full SysId routine for the steer motors. */
-  public Command steerSysId() {
-    return SysId.fullRoutine("Swerve Steer", _steerRoutine);
+  /** Runs one SysId test for the steer motors. */
+  public Command steerSysId(SysId.Test test) {
+    return SysId.test("Swerve Steer", _steerRoutine, test);
   }
 
-  /** Runs the full SysId routine for chassis rotation. */
-  public Command rotationSysId() {
-    return SysId.fullRoutine("Swerve Rotation", _rotationRoutine);
+  /** Runs one SysId test for chassis rotation. */
+  public Command rotationSysId(SysId.Test test) {
+    return SysId.test("Swerve Rotation", _rotationRoutine, test);
   }
 
   /** Driver full-stick translational velocity in m/s. */

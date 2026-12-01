@@ -93,9 +93,18 @@ public class RobotTest {
             Map.entry("Wheel Radius Characterization", RobotMode.UTILITY),
             Map.entry("Calculate Chassis MOI", RobotMode.UTILITY),
             Map.entry("Calculate Motor Max Speed/Torque", RobotMode.UTILITY),
-            Map.entry("SysId Translation", RobotMode.UTILITY),
-            Map.entry("SysId Steer", RobotMode.UTILITY),
-            Map.entry("SysId Rotation", RobotMode.UTILITY)),
+            Map.entry("Translation Forward Quasistatic", RobotMode.UTILITY),
+            Map.entry("Translation Reverse Quasistatic", RobotMode.UTILITY),
+            Map.entry("Translation Forward Dynamic", RobotMode.UTILITY),
+            Map.entry("Translation Reverse Dynamic", RobotMode.UTILITY),
+            Map.entry("Steer Forward Quasistatic", RobotMode.UTILITY),
+            Map.entry("Steer Reverse Quasistatic", RobotMode.UTILITY),
+            Map.entry("Steer Forward Dynamic", RobotMode.UTILITY),
+            Map.entry("Steer Reverse Dynamic", RobotMode.UTILITY),
+            Map.entry("Rotation Forward Quasistatic", RobotMode.UTILITY),
+            Map.entry("Rotation Reverse Quasistatic", RobotMode.UTILITY),
+            Map.entry("Rotation Forward Dynamic", RobotMode.UTILITY),
+            Map.entry("Rotation Reverse Dynamic", RobotMode.UTILITY)),
         opModes);
   }
 }

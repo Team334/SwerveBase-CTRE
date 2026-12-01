@@ -49,24 +49,27 @@ encoders measure how far the wheels rolled, and
 
 ## 3. SysId
 
-Three routines, each a utility OpMode that runs all four tests in order (quasistatic forward,
-quasistatic reverse, dynamic forward, dynamic reverse) with 1 s pauses:
+Three routines, each split into four utility OpModes (group **SysId** in `SysIdOpModes`), one per
+test: `<Routine> Forward Quasistatic`, `Reverse Quasistatic`, `Forward Dynamic`, `Reverse Dynamic`.
 
-| OpMode | What it moves | Gives |
+| Routine | What it moves | Gives |
 |---|---|---|
-| SysId Translation | drives all modules forward/back (4 V step) | **drive** gains → `TunerConstants.driveGains` |
-| SysId Steer | spins the steer motors in place, drive coasting (7 V step) | **steer** gains → `TunerConstants.steerGains` |
-| SysId Rotation | spins the robot in place (π rad/s step) | heading gains, and kA per module for the MOI calculator |
+| Translation | drives all modules forward/back (4 V step) | **drive** gains → `TunerConstants.driveGains` |
+| Steer | spins the steer motors in place, drive coasting (7 V step) | **steer** gains → `TunerConstants.steerGains` |
+| Rotation | spins the robot in place (π rad/s step) | heading gains, and kA per module for the MOI calculator |
+
+Comment out the routines you aren't using in `SysIdOpModes` to keep the DS list short.
 
 ### Running
 
 - **Space**: translation needs at least 10 ft, ideally 20 ft, of open floor in the direction it
   drives. It can't be characterized on blocks.
-- Run each OpMode once: select it, Enable, let it finish (or Disable early if it runs out of
-  room). If a test runs out of room or hits something, the data is bad: lower the timeout
-  (`SysIdRoutine.Config` in `Swerve`) and re-run.
-- One routine per log. `SignalLogger` starts with the robot, so power-cycle or restart robot code
-  between routines to start a new `.hoot` file.
+- Run a routine's four OpModes one after another: select one, Enable, let it finish (or Disable
+  early if it runs out of room), then the next. If a test runs out of room or hits something, the
+  data is bad: lower the timeout (`SysIdRoutine.Config` in `Swerve`) and re-run.
+- One routine per log. `SignalLogger` starts with the robot, so run all four tests of a routine
+  without restarting, then power-cycle or restart robot code before the next routine to start a new
+  `.hoot` file.
 
 ### Getting the data into SysId
 
@@ -119,7 +122,7 @@ private static final SlotConfigs steerGains =
 Choreo needs the robot's moment of inertia (MOI) and motor limits to plan realistic paths.
 
 **MOI**:
-1. From the **SysId Rotation** log, get kA (volts per rad/s² of chassis rotation) for **each drive
+1. From the **Rotation** SysId log, get kA (volts per rad/s² of chassis rotation) for **each drive
    motor**, in the order front-left, front-right, back-left, back-right.
 2. Enter them in the tunable `Calculator/Angular kA Per Module` (AdvantageScope tuning mode).
 3. Run the **Calculate Chassis MOI** utility OpMode. An info alert shows `Chassis MOI: <value>`

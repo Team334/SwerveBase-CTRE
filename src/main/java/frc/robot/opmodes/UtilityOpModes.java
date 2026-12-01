@@ -67,25 +67,4 @@ public final class UtilityOpModes {
       super(r.swerve().calculateMotorMaxSpeedAndTorque());
     }
   }
-
-  @Utility(name = "SysId Translation")
-  public static class SysIdTranslation extends CommandOpMode {
-    public SysIdTranslation(Robot r) {
-      super(r.swerve().translationSysId());
-    }
-  }
-
-  @Utility(name = "SysId Steer")
-  public static class SysIdSteer extends CommandOpMode {
-    public SysIdSteer(Robot r) {
-      super(r.swerve().steerSysId());
-    }
-  }
-
-  @Utility(name = "SysId Rotation")
-  public static class SysIdRotation extends CommandOpMode {
-    public SysIdRotation(Robot r) {
-      super(r.swerve().rotationSysId());
-    }
-  }
 }

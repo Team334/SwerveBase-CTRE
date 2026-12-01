@@ -23,7 +23,7 @@ This project's OpModes (`frc.robot.opmodes`):
 | Utility | Wheel Radius Characterization | see [Tuning swerve](../tuning/swerve.md) |
 | Utility | Calculate Chassis MOI | see [Tuning swerve](../tuning/swerve.md) |
 | Utility | Calculate Motor Max Speed/Torque | prints max speed and torque as an info alert |
-| Utility | SysId Translation / Steer / Rotation | the swerve SysId routines |
+| Utility | Translation / Steer / Rotation + Forward/Reverse Quasistatic/Dynamic | one swerve SysId test each, group **SysId** (`SysIdOpModes`) |
 
 OpMode names must be 32 characters or fewer.
 
