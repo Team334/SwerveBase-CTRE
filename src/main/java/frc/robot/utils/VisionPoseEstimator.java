@@ -240,20 +240,7 @@ public class VisionPoseEstimator implements AutoCloseable {
 
       cameraProps.setCalibError(0.01, 0.001);
 
-      // a real coprocessor solves multi-tag against the raw blue-origin layout, which
-      // estimateCoprocMultiTagPose then converts to our origin; give the sim that same layout
-      var coprocLayout =
-          new Field(
-              fieldLayout.name,
-              fieldLayout.season,
-              fieldLayout.game,
-              null,
-              fieldLayout.getFieldLength(),
-              fieldLayout.getFieldWidth(),
-              fieldLayout.program,
-              fieldLayout.getTags());
-
-      _cameraSim = new PhotonCameraSim(_camera, cameraProps, coprocLayout);
+      _cameraSim = new PhotonCameraSim(_camera, cameraProps, fieldLayout);
     } else {
       _cameraSim = null;
     }
@@ -432,8 +419,10 @@ public class VisionPoseEstimator implements AutoCloseable {
     boolean badAmbiguity = ambiguity >= VisionConstants.ambiguityThreshold;
 
     boolean outOfBounds =
-        (Math.abs(pose.getX()) > field.getFieldLength() / 2 + VisionConstants.xBoundMargin
-            || Math.abs(pose.getY()) > field.getFieldWidth() / 2 + VisionConstants.yBoundMargin
+        (pose.getX() < -VisionConstants.xBoundMargin
+            || pose.getX() > field.getFieldLength() + VisionConstants.xBoundMargin
+            || pose.getY() < -VisionConstants.yBoundMargin
+            || pose.getY() > field.getFieldWidth() + VisionConstants.yBoundMargin
             || pose.getZ() < -VisionConstants.zBoundMargin
             || pose.getZ() > VisionConstants.zBoundMargin);
 

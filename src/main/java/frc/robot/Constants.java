@@ -13,7 +13,6 @@ import java.util.List;
 import org.wpilib.fields.Field;
 import org.wpilib.fields.Fields;
 import org.wpilib.hardware.bus.CANPort;
-import org.wpilib.math.geometry.Pose3d;
 import org.wpilib.math.geometry.Rotation2d;
 import org.wpilib.math.geometry.Rotation3d;
 import org.wpilib.math.geometry.Transform3d;
@@ -83,13 +82,12 @@ public final class Constants {
 
   public static class FieldConstants {
     /**
-     * Field data with its origin at the field center, +X facing away from the red alliance wall.
+     * Field data in the blue-wall frame: origin at the blue alliance wall corner, +X toward the red
+     * wall, the same frame Choreo paths and PhotonVision/Limelight "wpiblue" poses use. TODO: when
+     * Choreo moves to WPILib 2027's field-center origin, revisit (git history has a Center/Red
+     * version with a FieldFrame converter).
      */
     public static final Field field = Field.loadField(Fields.FRC_2026_REBUILT_WELDED);
-
-    static {
-      centerOrigin(field);
-    }
 
     // uncomment if using the test tag layout
     // public static final Field field;
@@ -104,15 +102,7 @@ public final class Constants {
     //   } catch (Exception e) {
     //     throw new RuntimeException(e);
     //   }
-    //   centerOrigin(field);
     // }
-
-    /** Sets the Center/Red origin: field center, rotated 180 degrees from the blue wall frame. */
-    private static void centerOrigin(Field f) {
-      f.setOrigin(
-          new Pose3d(
-              f.getFieldLength() / 2, f.getFieldWidth() / 2, 0, new Rotation3d(0, 0, Math.PI)));
-    }
   }
 
   public static class VisionConstants {

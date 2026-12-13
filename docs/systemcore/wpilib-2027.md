@@ -53,7 +53,7 @@ subpackages. You can't just find-and-replace the prefix. Real pairs from this co
 **Constants are now `ALL_CAPS`** (changelog, Alpha 7). For example `Rotation2d.kZero` became
 `Rotation2d.ZERO`, `Pose2d.kZero` became `Pose2d.ZERO`, and `Alliance.Red` became `Alliance.RED`.
 The rename isn't complete in alpha-8: `Rotation2d.k180deg` still exists next to `Rotation2d.PI`, and
-`FieldFrame.operatorForward` uses it.
+`Swerve.operatorForward` uses it.
 
 ## The robot class: `OpModeRobot` and OpModes
 
@@ -215,18 +215,12 @@ public static final Field field = Field.loadField(Fields.FRC_2026_REBUILT_WELDED
 **origin**, which you set with `setOrigin(...)`. WPILib's built-in choices are
 `Field.OriginPosition.BLUE_ALLIANCE_WALL_RIGHT_SIDE` and `RED_ALLIANCE_WALL_RIGHT_SIDE`.
 
-This repo picks its own origin instead: the **Center/Red** frame, with (0, 0) at the center of the
-field and +X pointing away from the red alliance wall. `FieldConstants.centerOrigin` sets it:
-
-```java
-f.setOrigin(
-    new Pose3d(
-        f.getFieldLength() / 2, f.getFieldWidth() / 2, 0, new Rotation3d(0, 0, Math.PI)));
-```
-
-Data that still uses the old blue-wall frame (Choreo paths, in ChoreoLib `2027.0.0-alpha-3`) goes
-through `frc.robot.utils.FieldFrame.toRobotFrame(...)` once, in one place. [This codebase](../guides/overview.md)
-explains the frame and the AdvantageScope setting that matches it.
+This repo leaves the origin at the default **blue alliance wall** corner, so tag poses, robot poses,
+Choreo paths (ChoreoLib `2027.0.0-alpha-3` still writes the blue-wall frame) and PhotonVision or
+Limelight "wpiblue" poses all share one frame and nothing is converted. AdvantageScope 2027 defaults
+to a field-center view ("Center/Red (Systemcore)"); switch its coordinate system to **Blue Wall** to
+match. When Choreo moves to the field-center origin, the repo can move with it (TODO in
+`Constants.FieldConstants`). [This codebase](../guides/overview.md) explains the frame.
 
 ## Telemetry and Tunables replaced SmartDashboard
 
@@ -322,7 +316,7 @@ hardware.
 | `DriverStation.isEnabled()`, `isFMSAttached()` | `RobotState.isEnabled()`, `isFMSAttached()` |
 | `Alliance.Red`, `Alliance.Blue` | `Alliance.RED`, `Alliance.BLUE` |
 | `AprilTagFieldLayout.loadField(AprilTagFields.k2026RebuiltWelded)` | `Field.loadField(Fields.FRC_2026_REBUILT_WELDED)` |
-| Blue-wall field origin | Any origin via `Field.setOrigin(...)`; this repo uses Center/Red |
+| Blue-wall field origin | Any origin via `Field.setOrigin(...)`; this repo keeps the blue wall for now |
 | `SmartDashboard.putNumber(...)` | `Telemetry.log(...)` or `DogLog.log(...)` |
 | `SendableChooser` | `Selectable` (or an OpMode per choice) |
 | `SmartDashboard.getNumber(...)` for live tuning | `Tunables.addDouble(...)` or `DogLog.tunable(...)` |

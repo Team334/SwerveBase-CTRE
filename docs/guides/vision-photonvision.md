@@ -8,8 +8,7 @@ robot pose estimates, which are filtered and fused into the swerve odometry.
 - **Coprocessor**: flash or update PhotonVision to the 2027 build that matches the `photonlib`
   vendordep (a dev build right now). The coprocessor and robot code must use matching versions.
 - **Field layout**: upload the season's tag layout in PhotonVision so the coprocessor can do
-  multi-tag solves. The coprocessor uses the normal blue-corner layout; the robot code converts its
-  results to the Center/Red frame automatically.
+  multi-tag solves. The coprocessor and the robot code both use the normal blue-corner layout.
 - **Camera names** in PhotonVision must match the names in `Constants.VisionConstants`.
 
 ## Adding a camera
@@ -93,10 +92,10 @@ camera's `ignoreThetaEstimate` still forces its heading off entirely.
 Optional: list them in `VisionConstants.limelights` (empty = none, and nothing runs). Each one is a
 `LimelightCamera` that reads `LimelightHelpers` (`frc.lib`, ported to `org.wpilib`, with the JSON
 results removed because Jackson isn't on the 2027 classpath). Set the camera's pose in the Limelight
-web UI. An unplugged one reports a FaultLogger error. With 2+ tags it uses MegaTag1 (solves heading);
-otherwise MegaTag2 (heading always ignored), which gets our heading
-every loop in the blue-wall frame (`FieldFrame.toBlueFrame`). Its estimates go through the same
-filter and the same heading rule as the PhotonVision ones.
+web UI. An unplugged one reports a FaultLogger error. With 2+ tags it uses MegaTag1 (solves
+heading); otherwise MegaTag2 (heading always ignored), which gets our heading every loop. Both read
+`botpose_wpiblue`, which is already in the robot's blue-wall frame. Its estimates go through the
+same filter and the same heading rule as the PhotonVision ones.
 
 ## HDR (sun vs shade)
 

@@ -105,7 +105,7 @@ So "teleop-only" bindings can go in the teleop OpMode's constructor, or use
 - Driving is field-centric by default (`Swerve.isFieldOriented = true`); **A** toggles robot-centric.
 - "Forward" on the stick is away from **your own** alliance wall. While disabled, `Swerve.periodic()`
   sets CTRE's operator-forward direction from the Driver Station alliance
-  (`FieldFrame.operatorForward(alliance)`), so it is right on both red and blue.
+  (`Swerve.operatorForward(alliance)`), so it is right on both red and blue.
 - **Y** resets the heading to face away from your alliance wall.
 
 ## Driver bindings

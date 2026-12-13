@@ -232,7 +232,7 @@ AdvantageScope comes with the WPILib installer. It reads `.wpilog` and `.hoot` f
   SystemCore.
 - **3D Field**: drag in `Swerve/Pose`, `Swerve/Accepted Estimates`, `Swerve/Detected Tags` or
   `Auto/Current Trajectory`. Set **App > Show Preferences > Coordinate System** to
-  **Center/Red (Systemcore)** to match this robot. If poses look mirrored or rotated, check that
+  **Blue Wall** to match this robot. If poses look mirrored or rotated, check that
   setting first ([Autos with Choreo](guides/autos-choreo.md) troubleshooting).
 - **Tuning Mode** for tunables (above).
 

@@ -42,16 +42,16 @@ public class LimelightCameraTest {
   }
 
   @Test
-  void blueFramePoseConvertsToRobotFrame() {
-    // 1 m toward the red wall from field center, facing the red wall
+  void blueFramePoseIsUsedAsIs() {
+    // the robot works in the blue-wall frame too, so botpose_wpiblue needs no conversion
     var est =
         _camera.toEstimate(
             blueEstimate(new Pose2d(L / 2 + 1, W / 2, Rotation2d.ZERO), tag(1, 0), tag(2, 0)));
 
     assertNotNull(est);
-    assertEquals(-1, est.pose().getX(), 1e-9);
-    assertEquals(0, est.pose().getY(), 1e-9);
-    assertEquals(180, Math.abs(est.pose().toPose2d().getRotation().getDegrees()), 1e-9);
+    assertEquals(L / 2 + 1, est.pose().getX(), 1e-9);
+    assertEquals(W / 2, est.pose().getY(), 1e-9);
+    assertEquals(0, est.pose().toPose2d().getRotation().getDegrees(), 1e-9);
     assertArrayEquals(new int[] {1, 2}, est.detectedTags());
     assertEquals(1.5, est.timestamp());
     assertTrue(est.isValid());

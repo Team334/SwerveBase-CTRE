@@ -168,12 +168,12 @@ terminals. Point `JAVA_HOME` at the WPILib JDK for that terminal session:
 ./gradlew test
 ```
 
-Unit tests live in `src/test/java` (for example `frc/robot/utils/FieldFrameTest.java` and
+Unit tests live in `src/test/java` (for example `frc/robot/VisionPoseEstimatorTest.java` and
 `frc/robot/mechanisms/SwerveHeadingGateTest.java`). They use JUnit 5 and run on your computer, not
 the robot. `build` already runs them; `test` is quicker when that's all you want. To run one class:
 
 ```bash
-./gradlew test --tests frc.robot.utils.FieldFrameTest
+./gradlew test --tests frc.robot.mechanisms.SwerveHeadingGateTest
 ```
 
 **WPILib: Test Robot Code** in the command palette does the same as `./gradlew test`.
@@ -231,7 +231,7 @@ CTRE's `ctre_sim/`) are in `.gitignore`, so they stay on your computer.
     Driver Station panel.
 
 To watch the robot on a field, connect AdvantageScope to the simulator. [This codebase](../guides/overview.md)
-explains the settings, including the Center/Red field coordinate system this repo uses.
+explains the settings, including the blue-wall field coordinate system this repo uses.
 
 ## 9. Deploy to SystemCore
 

@@ -8,7 +8,6 @@ import dev.doglog.DogLog;
 import frc.lib.fault.FaultLogger;
 import frc.lib.fault.FaultsTable.FaultType;
 import frc.robot.mechanisms.Swerve;
-import frc.robot.utils.FieldFrame;
 import java.util.Optional;
 import org.wpilib.command3.Command;
 import org.wpilib.driverstation.Alliance;
@@ -25,21 +24,9 @@ public class Autos {
     _swerve = swerve;
   }
 
-  /**
-   * Starting pose in the robot (Center/Red) frame. Choreo flips for red in the blue frame, then we
-   * convert.
-   */
+  /** Starting pose; Choreo and the robot share the blue-wall frame, and Choreo flips for red. */
   public static Pose2d initialPose(Trajectory<SwerveSample> traj, boolean isRed) {
-    return FieldFrame.toRobotFrame(traj.getInitialSample(isRed).orElseThrow().getPose());
-  }
-
-  private static Pose2d[] robotFramePoses(Trajectory<SwerveSample> traj) {
-    var bluePoses = traj.getPoses();
-    var poses = new Pose2d[bluePoses.length];
-    for (int i = 0; i < poses.length; i++) {
-      poses[i] = FieldFrame.toRobotFrame(bluePoses[i]);
-    }
-    return poses;
+    return traj.getInitialSample(isRed).orElseThrow().getPose();
   }
 
   public Command followTrajectory(String name, boolean resetOdometry) {
@@ -57,8 +44,8 @@ public class Autos {
     }
 
     var traj = loaded.get();
-    var bluePath = robotFramePoses(traj);
-    var redPath = robotFramePoses(traj.flipped());
+    var bluePath = traj.getPoses();
+    var redPath = traj.flipped().getPoses();
 
     return _swerve
         .run(
@@ -79,7 +66,7 @@ public class Autos {
               while (elapsed < traj.getTotalTime()) {
                 var sample = traj.sampleAt(elapsed, isRed);
                 if (sample.isEmpty()) break;
-                _swerve.followTrajectory(FieldFrame.toRobotFrame(sample.get()));
+                _swerve.followTrajectory(sample.get());
                 co.yield();
                 elapsed = Timer.getTimestamp() - start;
               }
