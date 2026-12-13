@@ -8,9 +8,14 @@ robot's real limits; robot code just plays them back.
 Use the **Choreo 2027 alpha 3** app with ChoreoLib `2027.0.0-alpha-3` (the vendordep). That release
 is a transitional SystemCore build: it works with WPILib 2027 but still saves paths in the **2026
 format**, with the origin at the **blue alliance wall corner**
-([Choreo PR #1514](https://github.com/SleipnirGroup/Choreo/pull/1514)). A later Choreo release is
-expected to move to the field-center origin; when it does, `FieldFrame` must stop converting Choreo
-samples (there is a TODO there).
+([Choreo PR #1514](https://github.com/SleipnirGroup/Choreo/pull/1514)).
+
+!!! warning "Autos won't line up until Choreo moves to the center origin"
+    The robot uses the Center/Red frame (origin at the field center), but Choreo alpha-3 paths are
+    still in the blue-wall frame, and the code follows them **as-is**, without converting. So an
+    auto drives to the wrong place for now. A later Choreo release is expected to save paths with
+    the field-center origin; once you update the Choreo app and the ChoreoLib vendordep, paths and
+    robot share one frame and autos work with no code change (TODO in `Autos`).
 
 ## Making a path
 
@@ -31,13 +36,15 @@ Paths are always drawn for the **blue** alliance. The code flips them for red.
    only reports a fault, instead of crashing.
 3. When it starts: reads the alliance, logs the path, and (if `resetOdometry`) resets the pose to
    the path's start.
-4. Every loop: samples the path at the elapsed time, **flips it for red**, **converts it to the
-   Center/Red frame** (`FieldFrame.toRobotFrame`), and hands it to `Swerve.followTrajectory`, which
-   adds pose correction from `HolonomicController` and Choreo's per-wheel force feedforward.
+4. Every loop: samples the path at the elapsed time, **flips it for red**, and hands the sample
+   as-is to `Swerve.followTrajectory`, which adds pose correction from `HolonomicController` and
+   Choreo's per-wheel force feedforward.
 5. When it ends or is canceled: sets the swerve to idle.
 
-Order matters: Choreo flips in its own (blue-corner) frame, then the result is converted. Doing it
-the other way puts red autos in the mirror-image spot. `AutosTest` checks this.
+Choreo does the red flip (a half turn about the field center). `AutosTest` checks the flipped start.
+
+Even in the right frame, an auto only tracks once the drive gains (TorqueCurrentFOC) and the pose
+PID gains are tuned; both start at 0 ([Tuning swerve](../tuning/swerve.md)).
 
 Logged keys: `Auto/Current Trajectory` (the path actually driven, flipped on red),
 `Auto/Current Trajectory Name`, `Auto/Current Trajectory Duration`,
@@ -98,8 +105,11 @@ WPILib 2027 replaced `SendableChooser` with `Selectable` (Tunables), but dashboa
 
 ## Troubleshooting
 
-- **Robot drives to the wrong place on red**: check AdvantageScope's coordinate system is
-  Center/Red; check the path was drawn on the blue side.
+- **Robot drives to the wrong place**: expected until Choreo saves center-origin paths (see the
+  warning under Versions). After that, check AdvantageScope's coordinate system is
+  **Center/Red (Systemcore)** and that the path was drawn on the blue side.
+- **Robot doesn't follow the path, or drifts off it**: the drive gains (TorqueCurrentFOC) and the
+  pose PID gains start at 0. Tune the drive kS and kP first, then the pose PID.
 - **"Missing or empty trajectory" alert**: the file name in `Autos` doesn't match, or the path was
   saved without generating.
 - **Auto starts late / loop overruns at auto start**: the old 2026 workaround (longer watchdog

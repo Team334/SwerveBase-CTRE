@@ -93,10 +93,11 @@ camera's `ignoreThetaEstimate` still forces its heading off entirely.
 Optional: list them in `VisionConstants.limelights` (empty = none, and nothing runs). Each one is a
 `LimelightCamera` that reads `LimelightHelpers` (`frc.lib`, ported to `org.wpilib`, with the JSON
 results removed because Jackson isn't on the 2027 classpath). Set the camera's pose in the Limelight
-web UI. An unplugged one reports a FaultLogger error. With 2+ tags it uses MegaTag1 (solves heading);
-otherwise MegaTag2 (heading always ignored), which gets our heading
-every loop in the blue-wall frame (`FieldFrame.toBlueFrame`). Its estimates go through the same
-filter and the same heading rule as the PhotonVision ones.
+web UI. An unplugged one reports a FaultLogger error. With 2+ tags it uses MegaTag1 (solves
+heading); otherwise MegaTag2 (heading always ignored), which gets our heading every loop. The
+Limelight works in the blue-wall frame, so `LimelightCamera` converts with the field's origin:
+poses come back with `relativeTo(origin)` and the heading goes out plus the origin's rotation. Its
+estimates go through the same filter and the same heading rule as the PhotonVision ones.
 
 ## HDR (sun vs shade)
 

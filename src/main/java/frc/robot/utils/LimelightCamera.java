@@ -10,6 +10,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import org.wpilib.fields.Field;
+import org.wpilib.math.geometry.Pose2d;
 import org.wpilib.math.geometry.Pose3d;
 import org.wpilib.math.geometry.Rotation2d;
 import org.wpilib.system.Timer;
@@ -45,6 +46,8 @@ public class LimelightCamera {
 
   private final LimelightCameraConstants _constants;
   private final Field _field;
+  // where the field's origin sits in the blue-wall frame Limelight reports in
+  private final Pose2d _origin;
 
   private final TunableBoolean _hdr;
   private int _requestedPipeline = -1;
@@ -64,6 +67,7 @@ public class LimelightCamera {
     name = constants.name();
     _constants = constants;
     _field = field;
+    _origin = field.getOrigin().toPose2d();
 
     _hdr = DogLog.tunable("Vision/" + name + "/HDR", false);
 
@@ -103,9 +107,11 @@ public class LimelightCamera {
     DogLog.log(
         "Vision/" + name + "/Actual Pipeline", LimelightHelpers.getCurrentPipelineIndex(name));
 
-    // MegaTag2 wants yaw in Limelight's blue-wall frame, in degrees
+    // MegaTag2 wants yaw in Limelight's blue-wall frame, in degrees; ours is relative to the
+    // field's (Center/Red) origin, so add the origin's rotation back
+    var blueYaw = heading.plus(_origin.getRotation());
     LimelightHelpers.SetRobotOrientation(
-        name, FieldFrame.toBlueFrame(heading).getDegrees(), Math.toDegrees(yawRate), 0, 0, 0, 0);
+        name, blueYaw.getDegrees(), Math.toDegrees(yawRate), 0, 0, 0, 0);
 
     var estimate = toEstimate(LimelightHelpers.getBotPoseEstimate_wpiBlue(name));
     if (estimate == null || estimate.detectedTags().length < 2) {
@@ -133,7 +139,8 @@ public class LimelightCamera {
     // rawFiducials is empty when its array didn't match tagCount, so tag ids would be unknown
     if (est == null || est.tagCount == 0 || est.rawFiducials.length != est.tagCount) return null;
 
-    var pose = new Pose3d(FieldFrame.toRobotFrame(est.pose));
+    // botpose_wpiblue is in the blue-wall frame; express it relative to the field's origin
+    var pose = new Pose3d(est.pose.relativeTo(_origin));
     int[] tags = Arrays.stream(est.rawFiducials).mapToInt(f -> f.id).toArray();
     double ambiguity = est.tagCount == 1 ? est.rawFiducials[0].ambiguity : -1;
 

@@ -34,20 +34,21 @@ public class AutosTest {
   }
 
   @Test
-  public void redInitialPoseIsBlueRotatedAboutCenter() {
+  public void initialPoseIsChoreosUnconverted() {
     var traj = Choreo.<SwerveSample>loadTrajectory("example").orElseThrow();
     var blue = Autos.initialPose(traj, false);
     var red = Autos.initialPose(traj, true);
 
-    // example.traj starts at (1.06067, 4.81834, 0 rad) in the blue-wall frame
-    assertEquals(7.21, blue.getX(), 0.05);
-    assertEquals(-0.78, blue.getY(), 0.05);
-    assertEquals(180, Math.abs(blue.getRotation().getDegrees()), 1);
+    // Choreo samples are used as-is (no frame conversion until Choreo moves to the center origin):
+    // example.traj starts at (1.06067, 4.81834, 0 rad), Choreo's blue-wall frame
+    assertEquals(1.06067, blue.getX(), 1e-4);
+    assertEquals(4.81834, blue.getY(), 1e-4);
+    assertEquals(0, blue.getRotation().getDegrees(), 1e-6);
 
-    // in Center/Red the alliance flip is a half turn about the origin
-    assertEquals(-blue.getX(), red.getX(), 1e-6);
-    // Choreo flips about its own 8.0692 m field width, the robot frame uses WPILib's 8.069 m
-    assertEquals(-blue.getY(), red.getY(), 1e-3);
+    // Choreo's red flip is a half turn about the field center
+    var field = Constants.FieldConstants.field;
+    assertEquals(field.getFieldLength(), blue.getX() + red.getX(), 0.01);
+    assertEquals(field.getFieldWidth(), blue.getY() + red.getY(), 0.01);
     assertEquals(
         0, red.getRotation().minus(blue.getRotation().plus(Rotation2d.k180deg)).getRadians(), 1e-6);
   }

@@ -53,7 +53,7 @@ subpackages. You can't just find-and-replace the prefix. Real pairs from this co
 **Constants are now `ALL_CAPS`** (changelog, Alpha 7). For example `Rotation2d.kZero` became
 `Rotation2d.ZERO`, `Pose2d.kZero` became `Pose2d.ZERO`, and `Alliance.Red` became `Alliance.RED`.
 The rename isn't complete in alpha-8: `Rotation2d.k180deg` still exists next to `Rotation2d.PI`, and
-`FieldFrame.operatorForward` uses it.
+`Swerve.operatorForward` uses it.
 
 ## The robot class: `OpModeRobot` and OpModes
 
@@ -224,8 +224,9 @@ f.setOrigin(
         f.getFieldLength() / 2, f.getFieldWidth() / 2, 0, new Rotation3d(0, 0, Math.PI)));
 ```
 
-Data that still uses the old blue-wall frame (Choreo paths, in ChoreoLib `2027.0.0-alpha-3`) goes
-through `frc.robot.utils.FieldFrame.toRobotFrame(...)` once, in one place. [This codebase](../guides/overview.md)
+Some data still uses the old blue-wall frame. Limelight poses are converted in `LimelightCamera`
+using the field's origin. Choreo paths (ChoreoLib `2027.0.0-alpha-3`) are not converted: autos
+won't line up until Choreo saves center-origin paths. [This codebase](../guides/overview.md)
 explains the frame and the AdvantageScope setting that matches it.
 
 ## Telemetry and Tunables replaced SmartDashboard

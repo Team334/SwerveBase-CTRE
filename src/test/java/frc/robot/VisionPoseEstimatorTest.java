@@ -4,7 +4,6 @@ import static frc.lib.util.UnitTestingUtil.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 import frc.robot.Constants.VisionConstants;
-import frc.robot.utils.FieldFrame;
 import frc.robot.utils.VisionPoseEstimator;
 import frc.robot.utils.VisionPoseEstimator.VisionPoseEstimate;
 import frc.robot.utils.VisionPoseEstimator.VisionPoseEstimatorConstants;
@@ -24,7 +23,6 @@ import org.wpilib.math.geometry.Pose2d;
 import org.wpilib.math.geometry.Pose3d;
 import org.wpilib.math.geometry.Rotation2d;
 import org.wpilib.math.geometry.Rotation3d;
-import org.wpilib.math.geometry.Transform2d;
 import org.wpilib.math.geometry.Transform3d;
 import org.wpilib.math.geometry.Translation3d;
 import org.wpilib.math.util.Units;
@@ -235,10 +233,9 @@ public class VisionPoseEstimatorTest {
 
   @Test
   public void estimateIsInCenterRedFrame() {
-    // robot sits at a known blue-frame pose; its Center/Red frame pose is what we expect back
-    var robotFramePose = new Pose2d(0.3, 0.1, Rotation2d.ZERO);
-    var bluePose = FieldFrame.ORIGIN_BLUE_FRAME.plus(new Transform2d(Pose2d.ZERO, robotFramePose));
-    var expected = FieldFrame.toRobotFrame(bluePose);
+    // the coprocessor solves in the blue-wall frame; the estimate must come back in the field's
+    // (Center/Red) frame, where the robot really is
+    var expected = new Pose2d(0.3, 0.1, Rotation2d.ZERO);
 
     _visionSystemSim.addVisionTargets(
         new VisionTargetSim(_fieldLayout.getTagPose(2).get(), TargetModel.kAprilTag36h11, 2));

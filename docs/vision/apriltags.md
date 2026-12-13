@@ -78,9 +78,11 @@ After that, `getTagPose` returns every tag in the Center/Red frame. A nice side 
 runs from `-length/2` to `+length/2`, so "is this pose on the field?" is just
 `Math.abs(x) <= length / 2`.
 
-Data that arrives in the blue-wall frame is converted in one place, `frc.robot.utils.FieldFrame`:
-`toRobotFrame(...)` turns blue-wall poses and rotations into Center/Red, and `toBlueFrame(...)` goes
-back (the Limelight needs this). See [This codebase](../guides/overview.md) for the AdvantageScope
+Data that arrives in the blue-wall frame needs converting with the field's origin
+(`field.getOrigin()`): a blue-wall pose becomes `bluePose.relativeTo(origin)` in Center/Red, and a
+Center/Red heading becomes `heading.plus(origin.getRotation())` in blue-wall. `LimelightCamera` does
+both. Choreo paths (still blue-wall in ChoreoLib alpha-3) are deliberately not converted; autos wait
+for Choreo's center-origin release. See [This codebase](../guides/overview.md) for the AdvantageScope
 setting that matches the Center/Red frame.
 
 ## Calibration and the robot-to-camera transform
@@ -190,8 +192,9 @@ MegaTag2 wants yaw in the **blue-wall frame**, in degrees ("0 = robot facing red
 from the `SetRobotOrientation` javadoc), so `LimelightCamera.update` converts first:
 
 ```java
+var blueYaw = heading.plus(_origin.getRotation());
 LimelightHelpers.SetRobotOrientation(
-    name, FieldFrame.toBlueFrame(heading).getDegrees(), Math.toDegrees(yawRate), 0, 0, 0, 0);
+    name, blueYaw.getDegrees(), Math.toDegrees(yawRate), 0, 0, 0, 0);
 ```
 
 It then uses `getBotPoseEstimate_wpiBlue` (MegaTag1) when it sees 2+ tags and
