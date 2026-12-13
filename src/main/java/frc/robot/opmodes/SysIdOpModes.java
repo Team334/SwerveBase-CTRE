@@ -7,8 +7,8 @@ import org.wpilib.opmode.Utility;
 /**
  * SysId tests, one OpMode per test (like R2026's four dashboard buttons per routine). Run all four
  * of a routine in the same robot session so they land in one log. Comment out the routines you
- * aren't using so the DS list stays short. Group them by mechanism ("Swerve SysId", "Arm SysId";
- * DS groups are capped at 12 characters) so each mechanism's tests sit together on the DS.
+ * aren't using so the DS list stays short. Group them by mechanism ("Swerve SysId", "Arm SysId"; DS
+ * groups are capped at 12 characters) so each mechanism's tests sit together on the DS.
  */
 public final class SysIdOpModes {
   private SysIdOpModes() {}
