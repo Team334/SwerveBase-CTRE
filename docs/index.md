@@ -47,7 +47,7 @@ Checked against the committed versions on the `wpilib-2027` branch:
 | CTRE Phoenix 6 | `26.70.0-alpha-2` |
 | PhotonLib | `dev-v2027.0.0-alpha-2-89-g4b8d9b50` |
 | ChoreoLib | `2027.0.0-alpha-3` |
-| DogLog | `2027.3.0` |
+| DogLog | `2027.4.0` |
 
 Autos on this branch use Choreo. The `bline` branch replaces Choreo with
 [BLine](https://docs.bline.run) path following.

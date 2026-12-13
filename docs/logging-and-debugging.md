@@ -5,7 +5,7 @@ writes while it runs. This page covers the loggers, where their files go, fault 
 tools for finding bugs, and ends with a "the robot did something weird" checklist.
 
 !!! warning "Pre-release software"
-    Checked against WPILib `2027.0.0-alpha-8`, DogLog `2027.3.0`, Phoenix 6 `26.70.0-alpha-2` and
+    Checked against WPILib `2027.0.0-alpha-8`, DogLog `2027.4.0`, Phoenix 6 `26.70.0-alpha-2` and
     AdvantageScope `v27.0.0-alpha-6`. Logging APIs changed a lot in 2027 and may change again.
 
 ## The logs at a glance
