@@ -32,20 +32,22 @@ public class TunerConstants {
           .withStaticFeedforwardSign(StaticFeedforwardSignValue.UseClosedLoopSign);
   // When using closed-loop control, the drive motor uses the control
   // output type specified by SwerveModuleConstants.DriveMotorClosedLoopOutput
+  // Units are amps (TorqueCurrentFOC), not volts. The old Voltage gains (kP 0.1, kS 0.07311,
+  // kV 0.11683) don't carry over.
+  // TODO: run the Translation SysId OpModes (now in amps) and fill these in; with zero gains the
+  // drive won't move under closed-loop velocity (auto, Drive To, drive facing). Open-loop teleop
+  // driving is unaffected.
   private static final Slot0Configs driveGains =
-      new Slot0Configs()
-          .withKP(0.1)
-          .withKI(0)
-          .withKD(0)
-          .withKS(0.07311)
-          .withKV(0.11683); // TODO: Tune drive gains
+      new Slot0Configs().withKP(0).withKI(0).withKD(0).withKS(0).withKV(0);
 
   // The closed-loop output type to use for the steer motors;
   // This affects the PID/FF gains for the steer motors
   private static final ClosedLoopOutputType kSteerClosedLoopOutput = ClosedLoopOutputType.Voltage;
   // The closed-loop output type to use for the drive motors;
   // This affects the PID/FF gains for the drive motors
-  private static final ClosedLoopOutputType kDriveClosedLoopOutput = ClosedLoopOutputType.Voltage;
+  // TorqueCurrentFOC needs Phoenix Pro on the drive motors (we have it)
+  private static final ClosedLoopOutputType kDriveClosedLoopOutput =
+      ClosedLoopOutputType.TorqueCurrentFOC;
 
   // The type of motor used for the drive motor
   private static final DriveMotorArrangement kDriveMotorType =

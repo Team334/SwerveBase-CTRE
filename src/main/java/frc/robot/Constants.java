@@ -7,7 +7,9 @@ package frc.robot;
 import static org.wpilib.units.Units.*;
 
 import com.ctre.phoenix6.CANBus;
+import frc.robot.utils.LimelightCamera.LimelightCameraConstants;
 import frc.robot.utils.VisionPoseEstimator.VisionPoseEstimatorConstants;
+import java.util.List;
 import org.wpilib.fields.Field;
 import org.wpilib.fields.Fields;
 import org.wpilib.hardware.bus.CANPort;
@@ -121,6 +123,25 @@ public final class Constants {
 
     public static final double ambiguityThreshold = 0.2;
 
+    // vision may correct heading only from a 2+ tag solve, and only while disabled or this still
+    // (both limits: a yaw-rate limit alone passes full-speed straight driving)
+    // TODO: tune on the real robot
+    public static final LinearVelocity headingMaxLinearVelocity = MetersPerSecond.of(0.25);
+    public static final AngularVelocity headingMaxAngularVelocity = RadiansPerSecond.of(0.25);
+
+    // HDR (team 1156's trick): with a camera's "Vision/<cam>/HDR" tunable on, it alternates these
+    // pipelines. Give every camera the same two indices.
+    public static final int shadePipeline = 0; // normal exposure
+    public static final int sunPipeline = 1; // much lower exposure, for facing the sun
+    public static final Time hdrSwitchPeriod = Seconds.of(0.25);
+
+    // Limelights are optional (depends on the game); leave empty when the robot has none. Set each
+    // camera's pose in its Limelight web UI.
+    public static final List<LimelightCameraConstants> limelights =
+        List.of(
+            // new LimelightCameraConstants("limelight-front", 1, 4, 6)
+            );
+
     // TODO: tune margins gains if time allows
     public static final double xBoundMargin = 0.01;
     public static final double yBoundMargin = 0.01;
@@ -162,14 +183,13 @@ public final class Constants {
     public static final Current frontSlipCurrent =
         Amps.of(120); // TODO: tune front slip current, default is 120A
 
-    public static final LinearVelocity driverTranslationalVelocity = MetersPerSecond.of(4);
-    public static final AngularVelocity driverAngularVelocity = RadiansPerSecond.of(Math.PI);
+    // full-stick driver speeds: Comp Drive teleop
+    public static final LinearVelocity compTranslationalVelocity = MetersPerSecond.of(4);
+    public static final AngularVelocity compAngularVelocity = RadiansPerSecond.of(Math.PI);
 
-    public static final Current defenseSlipCurrent =
-        Amps.of(120); // TODO: tune, must exceed both tuned slip currents
-    public static final Current defenseDriveSupplyLimit = Amps.of(60);
-    public static final LinearVelocity defenseTranslationalVelocity = MetersPerSecond.of(4.5);
-    public static final AngularVelocity defenseAngularVelocity = RadiansPerSecond.of(Math.PI * 2.5);
+    // full-stick driver speeds: Testing Drive teleop, safer for the pit and practice
+    public static final LinearVelocity testingTranslationalVelocity = MetersPerSecond.of(1.5);
+    public static final AngularVelocity testingAngularVelocity = RadiansPerSecond.of(Math.PI / 2);
 
     public static final LinearVelocity profileTranslationalVelocity = MetersPerSecond.of(1);
     public static final LinearAcceleration profileTranslationalAcceleration =

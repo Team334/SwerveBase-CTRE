@@ -5,6 +5,7 @@
 package frc.robot.utils;
 
 import static org.wpilib.units.Units.Degrees;
+import static org.wpilib.units.Units.Seconds;
 
 import dev.doglog.DogLog;
 import frc.lib.fault.FaultLogger;
@@ -30,6 +31,8 @@ import org.wpilib.math.geometry.Rotation3d;
 import org.wpilib.math.geometry.Transform3d;
 import org.wpilib.math.util.MathUtil;
 import org.wpilib.networktables.NetworkTableInstance;
+import org.wpilib.system.Timer;
+import org.wpilib.tunable.TunableBoolean;
 
 /** Handles pose estimation coming from a single PhotonVision camera. */
 public class VisionPoseEstimator implements AutoCloseable {
@@ -56,12 +59,16 @@ public class VisionPoseEstimator implements AutoCloseable {
   @Logged(name = "Multi-Tag Max Distance")
   public final double multiTagMaxDistance;
 
+  /** A std dev large enough that the pose estimator effectively ignores that component. */
+  public static final double IGNORED_STD_DEV = 999999999;
+
   /**
-   * Whether this estimator is ignoring the vision heading estimate (if this is true the vision
-   * theta std devs will be super high).
+   * Whether this camera's heading is always ignored (theta std devs super high). Off by default:
+   * Swerve's heading gate decides when vision may correct heading. Turn on for a camera whose
+   * heading can't be trusted at all.
    */
   @Logged(name = "Ignore Theta Estimate")
-  public boolean ignoreThetaEstimate = true;
+  public boolean ignoreThetaEstimate = false;
 
   private final PhotonCamera _camera;
   private final PhotonCameraSim _cameraSim;
@@ -74,6 +81,10 @@ public class VisionPoseEstimator implements AutoCloseable {
   private final String _estimateLogPath;
 
   private final Function<Double, Rotation2d> _gyroAtTime;
+
+  private final TunableBoolean _hdr;
+  private int _requestedPipeline = -1; // -1 until HDR first requests one
+  private double _lastValidTimestamp = -1;
 
   /** Constants for a single vision pose estimator camera. */
   public record VisionPoseEstimatorConstants(
@@ -220,6 +231,8 @@ public class VisionPoseEstimator implements AutoCloseable {
 
     _gyroAtTime = gyroAtTime;
 
+    _hdr = DogLog.tunable("Vision/" + camName + "/HDR", false);
+
     FaultLogger.register(_camera);
 
     if (Robot.isSimulation()) {
@@ -328,8 +341,6 @@ public class VisionPoseEstimator implements AutoCloseable {
     int[] detectedTags = new int[tagAmount];
     // SingleTagEstimate[] singleTagEstimates = new SingleTagEstimate[tagAmount];
     double avgTagDistance = 0;
-    double[] stdDevs = new double[] {-1, -1, -1};
-    boolean isValid = false;
 
     // ---- DISAMBIGUATE (if single-tag) ----
     // disambiguate poses using gyro measurement (only necessary for a single tag)
@@ -384,61 +395,68 @@ public class VisionPoseEstimator implements AutoCloseable {
 
     avgTagDistance /= tagAmount;
 
-    // run all filtering
+    return buildEstimate(
+        estimatedPose,
+        altPose,
+        timestamp,
+        ambiguity,
+        detectedTags,
+        avgTagDistance,
+        _poseEstimator.getFieldTags(),
+        singleTagMaxDistance,
+        multiTagMaxDistance,
+        cameraStdDevsScaler,
+        ignoreThetaEstimate);
+  }
+
+  /**
+   * Filters a solved pose and computes its std devs. Every camera kind (PhotonVision, Limelight)
+   * goes through here so their estimates are judged the same way.
+   */
+  static VisionPoseEstimate buildEstimate(
+      Pose3d pose,
+      Pose3d altPose,
+      double timestamp,
+      double ambiguity,
+      int[] detectedTags,
+      double avgTagDistance,
+      Field field,
+      double singleTagMaxDistance,
+      double multiTagMaxDistance,
+      double cameraStdDevsScaler,
+      boolean ignoreThetaEstimate) {
+    int tagAmount = detectedTags.length;
+    double[] stdDevs = new double[] {-1, -1, -1};
+
+    // ---- FILTER ----
     boolean badAmbiguity = ambiguity >= VisionConstants.ambiguityThreshold;
 
     boolean outOfBounds =
-        (Math.abs(estimatedPose.getX())
-                > _poseEstimator.getFieldTags().getFieldLength() / 2 + VisionConstants.xBoundMargin
-            || Math.abs(estimatedPose.getY())
-                > _poseEstimator.getFieldTags().getFieldWidth() / 2 + VisionConstants.yBoundMargin
-            || estimatedPose.getZ() < -VisionConstants.zBoundMargin
-            || estimatedPose.getZ() > VisionConstants.zBoundMargin);
+        (Math.abs(pose.getX()) > field.getFieldLength() / 2 + VisionConstants.xBoundMargin
+            || Math.abs(pose.getY()) > field.getFieldWidth() / 2 + VisionConstants.yBoundMargin
+            || pose.getZ() < -VisionConstants.zBoundMargin
+            || pose.getZ() > VisionConstants.zBoundMargin);
 
     boolean tooFar =
         tagAmount == 1
             ? avgTagDistance > singleTagMaxDistance
             : avgTagDistance > multiTagMaxDistance;
 
-    isValid = !(badAmbiguity || outOfBounds || tooFar);
+    boolean isValid = !(badAmbiguity || outOfBounds || tooFar);
 
     // ---- STD DEVS CALCULATION ----
     if (isValid) {
       double tagAmountStdDevsScaler = tagAmount == 1 ? VisionConstants.singleTagStdDevsScaler : 1;
+      double base = Math.pow(avgTagDistance, 2) * tagAmountStdDevsScaler * cameraStdDevsScaler;
 
-      double xStdDevs =
-          Math.pow(avgTagDistance, 2)
-              * tagAmountStdDevsScaler
-              * VisionConstants.translationStdDevsScaler
-              * cameraStdDevsScaler;
-      double yStdDevs =
-          Math.pow(avgTagDistance, 2)
-              * tagAmountStdDevsScaler
-              * VisionConstants.translationStdDevsScaler
-              * cameraStdDevsScaler;
-      double thetaStdDevs =
-          Math.pow(avgTagDistance, 2)
-              * tagAmountStdDevsScaler
-              * VisionConstants.thetaStdDevsScaler
-              * cameraStdDevsScaler;
-
-      if (ignoreThetaEstimate) thetaStdDevs = 999999999;
-
-      stdDevs[0] = xStdDevs;
-      stdDevs[1] = yStdDevs;
-      stdDevs[2] = thetaStdDevs;
+      stdDevs[0] = base * VisionConstants.translationStdDevsScaler;
+      stdDevs[1] = base * VisionConstants.translationStdDevsScaler;
+      stdDevs[2] =
+          ignoreThetaEstimate ? IGNORED_STD_DEV : base * VisionConstants.thetaStdDevsScaler;
     }
 
     return new VisionPoseEstimate(
-        estimatedPose,
-        timestamp,
-        ambiguity,
-        altPose,
-        detectedTags,
-        // singleTagEstimates,
-        avgTagDistance,
-        stdDevs,
-        isValid);
+        pose, timestamp, ambiguity, altPose, detectedTags, avgTagDistance, stdDevs, isValid);
   }
 
   /**
@@ -467,6 +485,16 @@ public class VisionPoseEstimator implements AutoCloseable {
   /** Reads from the camera and generates an array of new latest {@link VisionPoseEstimate}(s). */
   public void update() {
     DogLog.log("Is " + camName + " Connected", _camera.isConnected());
+
+    int pipeline =
+        hdrPipelineRequest(_hdr.get(), Timer.getMonotonicTimestamp(), _requestedPipeline);
+    if (pipeline != -1) {
+      _camera.setPipelineIndex(pipeline);
+      _requestedPipeline = pipeline;
+    }
+    // 1156 saw PhotonVision take 0.5-10 s to follow a pipeline request; compare these two
+    DogLog.log("Vision/" + camName + "/Requested Pipeline", _requestedPipeline);
+    DogLog.log("Vision/" + camName + "/Actual Pipeline", _camera.getPipelineIndex());
 
     _newEstimates.clear(); // reset new estimates
 
@@ -503,7 +531,42 @@ public class VisionPoseEstimator implements AutoCloseable {
       _newEstimates.add(newEstimate);
 
       logNewEstimate(newEstimate);
+      _lastValidTimestamp = logValidPoseInterval(camName, newEstimate, _lastValidTimestamp);
     }
+  }
+
+  /**
+   * The pipeline to request this loop, or -1 to leave the camera alone. With HDR on it alternates
+   * the shade and sun pipelines every {@link VisionConstants#hdrSwitchPeriod}; turning HDR off
+   * returns to the shade pipeline once. Shared by every camera kind.
+   */
+  static int hdrPipelineRequest(boolean hdr, double nowSeconds, int lastRequested) {
+    int wanted;
+    if (hdr) {
+      long period = (long) (nowSeconds / VisionConstants.hdrSwitchPeriod.in(Seconds));
+      wanted = period % 2 == 0 ? VisionConstants.shadePipeline : VisionConstants.sunPipeline;
+    } else if (lastRequested != -1) {
+      wanted = VisionConstants.shadePipeline;
+    } else {
+      return -1;
+    }
+    return wanted == lastRequested ? -1 : wanted;
+  }
+
+  /**
+   * Logs the time between this camera's valid poses (the HDR test's number) and returns the new
+   * last-valid timestamp. Shared by every camera kind.
+   */
+  static double logValidPoseInterval(
+      String camName, VisionPoseEstimate estimate, double lastValidTimestamp) {
+    if (!estimate.isValid()) return lastValidTimestamp;
+
+    if (lastValidTimestamp >= 0) {
+      DogLog.log(
+          "Vision/" + camName + "/Valid Pose Interval (s)",
+          estimate.timestamp() - lastValidTimestamp);
+    }
+    return estimate.timestamp();
   }
 
   @Override

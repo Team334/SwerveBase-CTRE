@@ -15,7 +15,8 @@ This project's OpModes (`frc.robot.opmodes`):
 
 | Mode | Name | Runs |
 |---|---|---|
-| Teleop | Drive | nothing extra; the driver bindings and default drive command do the work |
+| Teleop | Comp Drive | full driver speeds (`SwerveConstants.comp*Velocity`); bindings and the default drive command do the rest |
+| Teleop | Testing Drive | the same, at the safer `SwerveConstants.testing*Velocity` caps for the pit and practice |
 | Autonomous | Example | `Autos.example()` (a Choreo path) |
 | Utility | Self Check | `Swerve.fullSelfCheck()` |
 | Utility | Clear Faults | `FaultLogger.clear()` |
@@ -23,7 +24,10 @@ This project's OpModes (`frc.robot.opmodes`):
 | Utility | Wheel Radius Characterization | see [Tuning swerve](../tuning/swerve.md) |
 | Utility | Calculate Chassis MOI | see [Tuning swerve](../tuning/swerve.md) |
 | Utility | Calculate Motor Max Speed/Torque | prints max speed and torque as an info alert |
-| Utility | Translation / Steer / Rotation + Forward/Reverse Quasistatic/Dynamic | one swerve SysId test each, group **SysId** (`SysIdOpModes`) |
+| Utility | Translation / Steer / Rotation + Forward/Reverse Quasistatic/Dynamic | one swerve SysId test each, group **Swerve SysId** (`SysIdOpModes`) |
+
+Each teleop sets its speed caps in `start()` (on Enable), not in its constructor (which runs when
+it's picked on the DS). Until a teleop starts, the caps are the Testing ones.
 
 OpMode names must be 32 characters or fewer.
 
@@ -92,8 +96,8 @@ So "teleop-only" bindings can go in the teleop OpMode's constructor, or use
 
 - Commands that require a mechanism are canceled when the robot disables and won't start while
   disabled (unless the mechanism overrides `controllableDuringDisabled()`).
-- Commands with no requirements (`Command.noRequirements(...)`) keep running while disabled. Defense
-  mode is one; it ends itself on disable so its current limits don't carry into the next match.
+- Commands with no requirements (`Command.noRequirements(...)`) keep running while disabled, so
+  one that holds a setting should end itself on disable (`co.waitUntil(RobotState::isDisabled)`).
 
 ## Field-centric driving
 
@@ -112,4 +116,3 @@ So "teleop-only" bindings can go in the teleop OpMode's constructor, or use
 | X (hold) | brake (wheels in an X) |
 | A | toggle field-centric |
 | Y | reset heading |
-| D-pad up | toggle defense mode (stiffer current limits, ends on disable) |

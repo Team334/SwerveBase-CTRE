@@ -28,6 +28,11 @@ public final class FieldFrame {
     return blueRotation.minus(ORIGIN_BLUE_FRAME.getRotation());
   }
 
+  /** Inverse of {@link #toRobotFrame(Rotation2d)}, for devices that want blue-frame yaw. */
+  public static Rotation2d toBlueFrame(Rotation2d robotRotation) {
+    return robotRotation.plus(ORIGIN_BLUE_FRAME.getRotation());
+  }
+
   /** Rotates a blue-frame vector (velocity/acceleration) into the robot frame. */
   public static Translation2d rotateVector(double vx, double vy) {
     return new Translation2d(vx, vy).rotateBy(ORIGIN_BLUE_FRAME.getRotation().unaryMinus());

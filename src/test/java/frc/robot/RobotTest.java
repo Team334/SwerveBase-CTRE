@@ -85,7 +85,8 @@ public class RobotTest {
 
     assertEquals(
         Map.ofEntries(
-            Map.entry("Drive", RobotMode.TELEOPERATED),
+            Map.entry("Comp Drive", RobotMode.TELEOPERATED),
+            Map.entry("Testing Drive", RobotMode.TELEOPERATED),
             Map.entry("Example", RobotMode.AUTONOMOUS),
             Map.entry("Self Check", RobotMode.UTILITY),
             Map.entry("Clear Faults", RobotMode.UTILITY),

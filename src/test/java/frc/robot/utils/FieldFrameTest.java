@@ -29,6 +29,15 @@ public class FieldFrameTest {
   }
 
   @Test
+  void blueFrameRotationRoundTrips() {
+    var robot = Rotation2d.fromDegrees(30);
+    var blue = FieldFrame.toBlueFrame(robot);
+    // the two frames face opposite walls, so headings are 180 degrees apart
+    assertEquals(-150, blue.getDegrees(), 1e-9);
+    assertEquals(30, FieldFrame.toRobotFrame(blue).getDegrees(), 1e-9);
+  }
+
+  @Test
   void velocityRotates() {
     var v = FieldFrame.rotateVector(1, 0);
     assertEquals(-1, v.getX(), 1e-9);

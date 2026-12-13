@@ -8,12 +8,12 @@ Guides for the 2027 (SystemCore, WPILib 2027, Commands v3) swerve base.
 2. [Robot loop and OpModes](guides/robot-loop-and-opmodes.md): `OpModeRobot`, OpModes, `robotPeriodic`, where periodic code goes
 3. [Commands v3](guides/commands-v3.md): mechanisms, coroutine commands, triggers, default commands, v2 to v3 cheat sheet
 4. [Autos with Choreo](guides/autos-choreo.md): making paths, the auto follower, alliance flipping, adding an auto
-5. [Vision with PhotonVision](guides/vision-photonvision.md): cameras, pose estimation, filters, vision sim
+5. [Vision with PhotonVision](guides/vision-photonvision.md): cameras, pose estimation, filters, heading source, Limelights, HDR, vision sim
 
 ## Tuning on a real robot
 
 6. [Tuning mechanisms](tuning/mechanisms.md): feedforward and PID gains, SysId, elevators and arms
-7. [Tuning swerve](tuning/swerve.md): Phoenix Tuner X, wheel radius, SysId for drive, steer and rotation
+7. [Tuning swerve](tuning/swerve.md): Phoenix Tuner X, wheel radius, SysId for drive (amps), steer and rotation, Pigeon 3 swap
 
 ## Design records
 

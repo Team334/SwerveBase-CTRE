@@ -71,14 +71,16 @@ public Command toggleFieldOriented() {
       .named("Toggle Field Oriented");
 }
 
-public Command defenseModeToggle() {
-  return Command.noRequirements(co -> {
-        setDefenseMode(true);
-        co.waitUntil(RobotState::isDisabled);
-      })
-      .whenExited(() -> setDefenseMode(false))
-      .named("Defense Mode");
-}
+// Autos.followTrajectory (trimmed): stop the drive however the path ends
+return _swerve
+    .run(co -> {
+      while (elapsed < traj.getTotalTime()) {
+        _swerve.followTrajectory(/* sample at elapsed */);
+        co.yield();
+      }
+    })
+    .whenExited(() -> _swerve.setControl(_idle))
+    .named("Follow " + name);
 ```
 
 Other builders: `until(condition)`, `whenCanceled(...)`, `withTimeout(time)`, `withPriority(n)`, and
@@ -105,7 +107,6 @@ co.waitUntil(() -> hasError() || !Scheduler.getDefault().isRunning(check));
 ```java
 _driverController.x().whileTrue(_swerve.brake());
 _driverController.a().onTrue(_swerve.toggleFieldOriented());
-_driverController.dpadUp().toggleOnTrue(_swerve.defenseModeToggle());
 _swerve.setDefaultCommand(_swerve.drive(x, y, omega));
 ```
 

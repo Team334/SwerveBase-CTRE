@@ -55,7 +55,8 @@ Every loop, `Swerve.periodic()` calls `update()` on each camera. For each new ca
 
 ## Filters
 
-An estimate is **rejected** if any of these are true (`VisionPoseEstimator.processEstimate`):
+An estimate is **rejected** if any of these are true (`VisionPoseEstimator.buildEstimate`, shared
+with Limelights):
 
 | Filter | Constant |
 |---|---|
@@ -70,11 +71,53 @@ timestamp and passed to CTRE's `addVisionMeasurement`.
 
 Set `Swerve`'s "Ignore Vision Estimates" to drop all of them (for example while testing odometry).
 
+## Heading source
+
+Vision always corrects x/y. It corrects **heading** only when both are true
+(`Swerve.visionMayCorrectHeading`):
+
+- the estimate used **2+ tags**. Single-tag trig solves and Limelight MegaTag2 take their heading
+  from our gyro, so feeding it back would fix nothing.
+- the robot is **disabled**, or **nearly still**: under `VisionConstants.headingMaxLinearVelocity`
+  and `headingMaxAngularVelocity`, checked on both raw and filtered speeds. A yaw-rate limit alone
+  would let full-speed straight driving through.
+
+Otherwise the theta std dev is set to `IGNORED_STD_DEV`, and the Pigeon alone sets heading. A
+camera's `ignoreThetaEstimate` still forces its heading off entirely.
+
+## Limelights
+
+Optional: list them in `VisionConstants.limelights` (empty = none, and nothing runs). Each one is a
+`LimelightCamera` that reads `LimelightHelpers` (`frc.lib`, ported to `org.wpilib`, with the JSON
+results removed because Jackson isn't on the 2027 classpath). Set the camera's pose in the Limelight
+web UI. An unplugged one reports a FaultLogger error. With 2+ tags it uses MegaTag1 (solves heading);
+otherwise MegaTag2 (heading always ignored), which gets our heading
+every loop in the blue-wall frame (`FieldFrame.toBlueFrame`). Its estimates go through the same
+filter and the same heading rule as the PhotonVision ones.
+
+## HDR (sun vs shade)
+
+Team 1156's trick for sunny venues: set up two pipelines on every camera, index
+`VisionConstants.shadePipeline` (normal exposure) and `sunPipeline` (much lower exposure). Turn on
+the `Vision/<camera>/HDR` tunable and that camera alternates between them every `hdrSwitchPeriod`
+(250 ms). About half the frames are on the wrong pipeline, but a good one comes up at least every
+0.5 s. It's off by default; turning it off returns the camera to the shade pipeline.
+
+To test it, compare `Vision/<camera>/Valid Pose Interval (s)` with HDR off and on, facing the sun
+and in shade. On PhotonVision cameras, also compare `Requested Pipeline` with `Actual Pipeline`:
+1156 saw PhotonVision take 0.5-10 s to follow a switch
+([thread](https://www.chiefdelphi.com/t/blinded-by-the-sun-no-more-tip-for-gotham-nyc-teams/518219)).
+If ours lags like that, use HDR on Limelights only.
+
 ## Logging
 
 - `Swerve/Accepted Estimates`, `Swerve/Rejected Estimates`, `Swerve/Detected Tags` (poses you can
   show in AdvantageScope's 3D field)
 - `Is <camera> Connected`, plus per-camera estimate details
+- `Vision/<camera>/Valid Pose Interval (s)`, `Requested Pipeline`, `Actual Pipeline`
+- `Swerve/Onboard IMU/*`: SystemCore's IMU (logged only, not fused) beside the Pigeon, with
+  `Drift vs Pigeon (deg)`. Set its `MountOrientation` in `Swerve` to match how SystemCore is
+  mounted.
 
 ## Simulation
 

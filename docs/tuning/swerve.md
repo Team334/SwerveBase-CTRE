@@ -49,7 +49,7 @@ encoders measure how far the wheels rolled, and
 
 ## 3. SysId
 
-Three routines, each split into four utility OpModes (group **SysId** in `SysIdOpModes`), one per
+Three routines, each split into four utility OpModes (group **Swerve SysId** in `SysIdOpModes`), one per
 test: `<Routine> Forward Quasistatic`, `Reverse Quasistatic`, `Forward Dynamic`, `Reverse Dynamic`.
 
 | Routine | What it moves | Gives |
@@ -77,15 +77,19 @@ Comment out the routines you aren't using in `SysIdOpModes` to keep the DS list 
    ([CTRE Log Extractor](https://v6.docs.ctr-electronics.com/en/latest/docs/tuner/tools/log-extractor.html)).
 2. **SysId tool**: open the `.wpilog`. **Test State** = the `state` string entry.
 3. Motor entries:
-   - **Translation**: one drive motor's **Position**, **Velocity**, **MotorVoltage**. Units:
-     rotations. CTRE drive gains act on **rotor rotations (before the gear ratio)**, so use the
-     motor's raw rotor values as-is; don't scale by the gear ratio.
+   - **Translation**: one drive motor's **Position**, **Velocity**, and `torque_current_amps` (or
+     that motor's **TorqueCurrent**) in the voltage role. The drive closes its loop in
+     `TorqueCurrentFOC`, so this test drives in **amps**, not volts, and the gains come out in amps.
+     Units: rotations. CTRE drive gains act on **rotor rotations (before the gear ratio)**, so use
+     the motor's raw rotor values as-is; don't scale by the gear ratio. Constant current is
+     constant acceleration, so disable early if the robot runs out of room.
    - **Steer**: one steer motor's Position / Velocity / MotorVoltage. CTRE steer gains act on
      **azimuth rotations (after the gear ratio)**.
    - **Rotation**: `rotational_rate` takes the voltage role (it's the requested rad/s).
 
    TODO: CTRE doesn't document exactly which entries and unit settings to pick for swerve. Check
-   the first results against the `kV ≈ 12 V / free speed` sanity check before trusting them.
+   the first steer results against the `kV ≈ 12 V / free speed` sanity check before trusting them
+   (that check doesn't apply to the amp-based drive gains).
 4. Analysis type **Simple Motor**. Load, then check the diagnostics.
 
 ### Reading the results
@@ -105,17 +109,19 @@ Comment out the routines you aren't using in `SysIdOpModes` to keep the DS list 
 ```java
 // TunerConstants
 private static final Slot0Configs driveGains =
-    new Slot0Configs().withKP(0.1).withKS(<kS>).withKV(<kV>);       // drive: kS, kV (kA rarely)
+    new Slot0Configs().withKP(<kP>).withKS(<kS>).withKA(<kA>);      // drive, in amps
 private static final SlotConfigs steerGains =
     new SlotConfigs().withKP(<kP>).withKD(<kD>).withKS(<kS>).withKV(<kV>) /* ... */;
 ```
 
-- **Drive**: always use kS and kV; kA is usually unnecessary. Keep drive kP small (it fixes speed
-  error); raise it if the robot can't hold speed under load.
+- **Drive** (`TorqueCurrentFOC`, amps): kS (amps to break friction) and kA (amps per rot/s²) do the
+  work. kV is usually near 0, because current sets torque, not speed. kP is in amps per rot/s and
+  ends up much larger than a voltage kP would. The drive gains are 0 until this is done, so auto,
+  Drive To and drive-facing won't move the robot. Open-loop teleop driving still works.
 - **Steer**: the PID matters most. Raise kP until modules snap to angle without buzzing, add kD to
   stop overshoot. kS/kV help but are often optional.
-- Both use `ClosedLoopOutputType.Voltage` here, so SysId's voltage gains apply directly. Switching to
-  `TorqueCurrentFOC` (Phoenix Pro) needs different gains.
+- Steer uses `ClosedLoopOutputType.Voltage`, so SysId's voltage gains apply directly. Drive uses
+  `TorqueCurrentFOC` (Phoenix Pro), so its gains are in amps.
 
 ## 4. Chassis MOI and Choreo limits
 
@@ -145,3 +151,22 @@ has room). Put those in Choreo's robot config.
   `Tuning/Pose Rotation kP/kD`, all 0 to start. Run an auto, raise kP until the robot tracks the
   path without wobbling, add a little kD if it oscillates, then copy the values into
   `SwerveConstants`.
+
+## 6. Swapping to a Pigeon 3.0
+
+The Pigeon 3.0 runs on the `Pigeon2` API (Phoenix 6 26.3.1 or newer), so no code changes: keep
+`withPigeon2Id` in `TunerConstants` and only change `kPigeonId` if the new one isn't on that ID.
+Tuner X can't edit Pigeon 3 configs, plot it, or run its Self Test until CTRE's 2027 API; mount
+calibration does work. If a firmware update fails with `InvalidCrfFileSzInvalid`, the Phoenix doing
+the update is older than 26.3.1: flash it from Tuner X on a laptop over a CANivore instead.
+
+After the swap:
+
+1. Flash the latest Pigeon 3 firmware and run **mount calibration** in Tuner X.
+2. **Direction**: turn the robot counterclockwise by hand. `Swerve/Raw Heading` must go **up**
+   (CCW+). If it goes down, the mount calibration is wrong.
+3. **Drift and scale**: spin the robot 10 full turns by hand and stop where it started.
+   `Swerve/Onboard IMU/Pigeon Turned Since Boot (deg)` should read close to 3600, and
+   `Drift vs Pigeon (deg)` shows how far the SystemCore IMU disagrees.
+4. Re-run **Wheel Radius Characterization** (section 2). It uses the gyro, so the radius should
+   match what you had with the old Pigeon. If it doesn't, the new gyro's scale is off.

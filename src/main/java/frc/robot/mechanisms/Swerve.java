@@ -8,14 +8,19 @@ import static org.wpilib.units.Units.*;
 
 import choreo.trajectory.SwerveSample;
 import com.ctre.phoenix6.SignalLogger;
+import com.ctre.phoenix6.StatusCode;
 import com.ctre.phoenix6.Utils;
 import com.ctre.phoenix6.configs.CurrentLimitsConfigs;
+import com.ctre.phoenix6.controls.PositionVoltage;
+import com.ctre.phoenix6.controls.TorqueCurrentFOC;
 import com.ctre.phoenix6.hardware.CANcoder;
 import com.ctre.phoenix6.hardware.TalonFX;
+import com.ctre.phoenix6.swerve.SwerveDrivetrain.SwerveControlParameters;
 import com.ctre.phoenix6.swerve.SwerveDrivetrainConstants;
 import com.ctre.phoenix6.swerve.SwerveModule;
 import com.ctre.phoenix6.swerve.SwerveModule.DriveRequestType;
 import com.ctre.phoenix6.swerve.SwerveModuleConstants;
+import com.ctre.phoenix6.swerve.SwerveRequest;
 import com.ctre.phoenix6.swerve.SwerveRequest.*;
 import com.ctre.phoenix6.swerve.utility.WheelForceCalculator.Feedforwards;
 import dev.doglog.DogLog;
@@ -38,6 +43,7 @@ import frc.robot.generated.TunerConstants;
 import frc.robot.generated.TunerConstants.TunerSwerveDrivetrain;
 import frc.robot.utils.FieldFrame;
 import frc.robot.utils.HolonomicController;
+import frc.robot.utils.LimelightCamera;
 import frc.robot.utils.VisionPoseEstimator;
 import frc.robot.utils.VisionPoseEstimator.VisionPoseEstimate;
 import java.util.ArrayList;
@@ -54,6 +60,8 @@ import org.wpilib.driverstation.Alliance;
 import org.wpilib.driverstation.MatchState;
 import org.wpilib.driverstation.RobotState;
 import org.wpilib.epilogue.Logged;
+import org.wpilib.hardware.imu.OnboardIMU;
+import org.wpilib.hardware.imu.OnboardIMU.MountOrientation;
 import org.wpilib.math.filter.LinearFilter;
 import org.wpilib.math.filter.SlewRateLimiter;
 import org.wpilib.math.geometry.Pose2d;
@@ -74,6 +82,7 @@ import org.wpilib.tunable.TunableDouble;
 import org.wpilib.units.measure.AngularAcceleration;
 import org.wpilib.units.measure.AngularVelocity;
 import org.wpilib.units.measure.Distance;
+import org.wpilib.units.measure.LinearVelocity;
 
 /**
  * The CTRE swerve drivetrain as a Commands v3 mechanism: driver/auto/characterization commands,
@@ -121,23 +130,39 @@ public class Swerve extends TunerSwerveDrivetrain implements SelfChecked {
   // percentage of max achievable speed and torque, leaving headroom for pose PID
   private final TunableDouble _headroom = DogLog.tunable("Calculator/Headroom", .8);
 
-  private final SysIdSwerveTranslation _translationCharacterization = new SysIdSwerveTranslation();
+  private final SysIdSwerveTranslationTorqueCurrent _translationCharacterization =
+      new SysIdSwerveTranslationTorqueCurrent();
   private final SysIdSwerveSteerGains _steerCharacterization = new SysIdSwerveSteerGains();
   private final SysIdSwerveRotation _rotationCharacterization = new SysIdSwerveRotation();
 
   // v3 SysIdRoutine logs the same state strings as 2026 ("quasistatic-forward", ...), so the
   // CTRE SignalLogger flow is unchanged. TODO: on the first real run, confirm the Phoenix 26.70
   // hoot -> wpilog export loads in the 2027 SysId app (not testable in sim).
+  // Drive closes its loop in TorqueCurrentFOC, so translation is characterized in amps: in the
+  // SysId app pick "torque_current_amps" (or a drive motor's TorqueCurrent) as the "voltage".
   private final SysIdRoutine _translationRoutine =
       new SysIdRoutine(
           new SysIdRoutine.Config(
-              SysIdRoutine.Config.DEFAULT_RAMP_RATE, // Use default ramp rate (1 V/s)
-              Volts.of(4), // Reduce dynamic step voltage to 4 V to prevent brownout
-              SysIdRoutine.Config.DEFAULT_TIMEOUT, // Use default timeout (10 s)
+              // Torque current is constant acceleration, so the timeout caps travel. Per amp: 4
+              // modules * 0.0191 Nm/A * 6.03 gearing / 0.0494 m wheel / 60.6 kg ~= 0.154 m/s^2.
+              // Ignoring friction, 3 s travels ~2.1 m quasistatic (ramp to 9 A) and ~3.5 m
+              // dynamic (5 A step): clear about 4 m. TODO: recheck if the robot's mass or gearing
+              // changes
+              /* This is in amps per second, but SysId only supports "volts per second" */
+              Volts.of(3).per(Second),
+              /* This is in amps, but SysId only supports "volts" */
+              Volts.of(5),
+              Seconds.of(3),
               // Log state with SignalLogger class
               state -> SignalLogger.writeString("state", state.toString())),
           new SysIdRoutine.SysIdMechanism(
-              output -> setControl(_translationCharacterization.withVolts(output)), null, this));
+              output -> {
+                // output is actually amps, but SysId only supports "volts"
+                setControl(_translationCharacterization.withAmps(output.in(Volts)));
+                SignalLogger.writeDouble("torque_current_amps", output.in(Volts));
+              },
+              null,
+              this));
 
   private final SysIdRoutine _steerRoutine =
       new SysIdRoutine(
@@ -189,7 +214,11 @@ public class Swerve extends TunerSwerveDrivetrain implements SelfChecked {
 
   private final List<VisionPoseEstimator> _cameras = List.of(_frontCam, _backCam);
 
-  private final List<VisionPoseEstimate> _newEstimates = new ArrayList<>();
+  // optional; empty when the robot has no Limelight
+  private final List<LimelightCamera> _limelights =
+      VisionConstants.limelights.stream()
+          .map(c -> new LimelightCamera(c, FieldConstants.field))
+          .toList();
 
   private final List<VisionPoseEstimate> _acceptedEstimates = new ArrayList<>();
   private final List<VisionPoseEstimate> _rejectedEstimates = new ArrayList<>();
@@ -200,12 +229,15 @@ public class Swerve extends TunerSwerveDrivetrain implements SelfChecked {
 
   private boolean _hasAppliedDriverPerspective = false;
 
-  @Logged(name = "Defense Mode")
-  private boolean _defenseMode = false;
+  // full-stick driver speeds; each teleop OpMode sets its own in start(). Starts at the safer
+  // testing caps so nothing drives at comp speed by accident.
+  @Logged(name = "Driver Translational Velocity")
+  private double _driverTranslationalVelocity =
+      SwerveConstants.testingTranslationalVelocity.in(MetersPerSecond);
 
-  // entries stay null if the boot refresh failed, so we never apply factory-default limits
-  private final CurrentLimitsConfigs[] _normalDriveLimits = new CurrentLimitsConfigs[4];
-  private final CurrentLimitsConfigs[] _defenseDriveLimits = new CurrentLimitsConfigs[4];
+  @Logged(name = "Driver Angular Velocity")
+  private double _driverAngularVelocity =
+      SwerveConstants.testingAngularVelocity.in(RadiansPerSecond);
 
   private final LinearFilter _vxFilter = LinearFilter.movingAverage(5);
   private final LinearFilter _vyFilter = LinearFilter.movingAverage(5);
@@ -213,6 +245,13 @@ public class Swerve extends TunerSwerveDrivetrain implements SelfChecked {
 
   @Logged(name = "Filtered Speeds")
   private ChassisVelocities _filteredSpeeds = new ChassisVelocities();
+
+  // SystemCore's built-in IMU, logged beside the Pigeon to compare drift; not fused.
+  // TODO: set the MountOrientation to how SystemCore is mounted on the robot
+  private final OnboardIMU _onboardImu = new OnboardIMU(MountOrientation.FLAT);
+  private double _lastOnboardYaw = Double.NaN; // rad, as the IMU reports it
+  private double _onboardYawTotal = 0; // rad, unwrapped since boot
+  private double _pigeonStartYaw = 0; // deg, Pigeon yaw is already continuous
 
   /**
    * Creates a new Swerve.
@@ -249,22 +288,6 @@ public class Swerve extends TunerSwerveDrivetrain implements SelfChecked {
     currentLimitConfigs.StatorCurrentLimit = SwerveConstants.frontSlipCurrent.in(Amps);
     CTREUtil.attempt(
         () -> frontRightDriveConfigurator.apply(currentLimitConfigs), getModule(1).getDriveMotor());
-
-    // cached at boot so leaving defense restores exact per-module limits
-    for (int i = 0; i < 4; i++) {
-      final var motor = getModule(i).getDriveMotor();
-      final var normal = new CurrentLimitsConfigs();
-      final var defense = new CurrentLimitsConfigs();
-
-      if (CTREUtil.attempt(() -> motor.getConfigurator().refresh(normal), motor)
-          || CTREUtil.attempt(() -> motor.getConfigurator().refresh(defense), motor)) continue;
-
-      defense.StatorCurrentLimit = SwerveConstants.defenseSlipCurrent.in(Amps);
-      defense.SupplyCurrentLimit = SwerveConstants.defenseDriveSupplyLimit.in(Amps);
-
-      _normalDriveLimits[i] = normal;
-      _defenseDriveLimits[i] = defense;
-    }
 
     _robotCentricRequest
         .withDeadband(SwerveConstants.translationalDeadband)
@@ -436,6 +459,8 @@ public class Swerve extends TunerSwerveDrivetrain implements SelfChecked {
    */
   public Command drive(InputStream velX, InputStream velY, InputStream velOmega) {
     return run(co -> {
+          // TODO: once the TorqueCurrentFOC drive gains are tuned, consider closed loop here too
+          // (false) so teleop and auto drive the same way; with untuned gains it wouldn't move
           isOpenLoop = true;
 
           driveLoop(co, velX, velY, velOmega);
@@ -637,40 +662,10 @@ public class Swerve extends TunerSwerveDrivetrain implements SelfChecked {
     return _filteredSpeeds;
   }
 
-  /** Swaps drive motor current limits (stator and supply) and driver speed scales. */
-  public void setDefenseMode(boolean enabled) {
-    _defenseMode = enabled;
-
-    var limits = enabled ? _defenseDriveLimits : _normalDriveLimits;
-
-    for (int i = 0; i < 4; i++) {
-      final var motor = getModule(i).getDriveMotor();
-      // skip unreachable motors: each failed apply blocks the main loop up to 0.5 s
-      if (limits[i] == null || !motor.isConnected()) continue;
-
-      final var config = limits[i];
-      CTREUtil.attempt(() -> motor.getConfigurator().apply(config), motor);
-    }
-  }
-
-  /** Whether defense mode (reduced speed, defense current limits) is active. */
-  public boolean isDefenseMode() {
-    return _defenseMode;
-  }
-
-  /**
-   * Holds defense mode on while running and restores normal limits when it ends. Requires nothing,
-   * so the drive command keeps running.
-   */
-  public Command defenseModeToggle() {
-    return Command.noRequirements(
-            co -> {
-              setDefenseMode(true);
-              // v3 never cancels requirement-free commands on disable; end here like v2 did
-              co.waitUntil(RobotState::isDisabled);
-            })
-        .whenExited(() -> setDefenseMode(false))
-        .named("Defense Mode");
+  /** Sets the driver's full-stick speeds. Teleop OpModes call this from start(). */
+  public void setDriverVelocities(LinearVelocity translational, AngularVelocity angular) {
+    _driverTranslationalVelocity = translational.in(MetersPerSecond);
+    _driverAngularVelocity = angular.in(RadiansPerSecond);
   }
 
   /** Runs one SysId test for the drive motors. */
@@ -690,24 +685,16 @@ public class Swerve extends TunerSwerveDrivetrain implements SelfChecked {
 
   /** Driver full-stick translational velocity in m/s. */
   public double getDriverTranslationalVelocity() {
-    return (_defenseMode
-            ? SwerveConstants.defenseTranslationalVelocity
-            : SwerveConstants.driverTranslationalVelocity)
-        .in(MetersPerSecond);
+    return _driverTranslationalVelocity;
   }
 
   /** Driver full-stick angular velocity in rad/s. */
   public double getDriverAngularVelocity() {
-    return (_defenseMode
-            ? SwerveConstants.defenseAngularVelocity
-            : SwerveConstants.driverAngularVelocity)
-        .in(RadiansPerSecond);
+    return _driverAngularVelocity;
   }
 
   // updates pose estimator with vision
   private void updateVisionPoseEstimates() {
-    _newEstimates.clear();
-
     _acceptedEstimates.clear();
     _rejectedEstimates.clear();
 
@@ -715,25 +702,68 @@ public class Swerve extends TunerSwerveDrivetrain implements SelfChecked {
 
     for (VisionPoseEstimator cam : _cameras) {
       cam.update();
-
-      var estimates = cam.getNewEstimates();
-
-      // add estimates to arrays and update detected tags
-      estimates.forEach(
-          (estimate) -> {
-            // add all detected tag poses
-            for (int id : estimate.detectedTags()) {
-              FieldConstants.field.getTagPose(id).ifPresent(pose -> _detectedTags.add(pose));
-            }
-
-            // add robot poses to their corresponding arrays
-            if (estimate.isValid()) _acceptedEstimates.add(estimate);
-            else _rejectedEstimates.add(estimate);
-          });
-
-      _newEstimates.addAll(_acceptedEstimates);
-      _newEstimates.addAll(_rejectedEstimates);
+      collectEstimates(cam.getNewEstimates());
     }
+
+    for (LimelightCamera ll : _limelights) {
+      ll.update(getHeading(), getState().Velocity.omega);
+      collectEstimates(ll.getNewEstimates());
+    }
+  }
+
+  // sorts a camera's new estimates into accepted/rejected and records the tags they saw
+  private void collectEstimates(List<VisionPoseEstimate> estimates) {
+    for (var estimate : estimates) {
+      for (int id : estimate.detectedTags()) {
+        FieldConstants.field.getTagPose(id).ifPresent(pose -> _detectedTags.add(pose));
+      }
+
+      if (estimate.isValid()) _acceptedEstimates.add(estimate);
+      else _rejectedEstimates.add(estimate);
+    }
+  }
+
+  /**
+   * Whether vision may correct heading: only from a solve that found it independently (2+ tags;
+   * single-tag and MegaTag2 headings are our own gyro fed back), and only while disabled or nearly
+   * still. Raw speeds catch motion starting, filtered speeds catch the blur just after stopping.
+   */
+  static boolean visionMayCorrectHeading(
+      VisionPoseEstimate estimate,
+      boolean disabled,
+      ChassisVelocities rawSpeeds,
+      ChassisVelocities filteredSpeeds) {
+    if (estimate.detectedTags().length < 2) return false;
+    if (disabled) return true;
+    return isNearlyStill(rawSpeeds) && isNearlyStill(filteredSpeeds);
+  }
+
+  private static boolean isNearlyStill(ChassisVelocities speeds) {
+    return Math.hypot(speeds.vx, speeds.vy)
+            < VisionConstants.headingMaxLinearVelocity.in(MetersPerSecond)
+        && Math.abs(speeds.omega) < VisionConstants.headingMaxAngularVelocity.in(RadiansPerSecond);
+  }
+
+  // logs the SystemCore IMU next to the Pigeon. The IMU's yaw wrap isn't documented, so full turns
+  // are counted here from wrapped per-loop deltas.
+  private void logOnboardImu() {
+    double yaw = _onboardImu.getYawRadians();
+    // refreshes the Java-side signal; CTRE's odometry thread only refreshes its own copy
+    double pigeonYaw = getPigeon2().getYaw().getValueAsDouble();
+
+    if (Double.isNaN(_lastOnboardYaw)) _pigeonStartYaw = pigeonYaw;
+    else _onboardYawTotal += MathUtil.angleModulus(yaw - _lastOnboardYaw);
+
+    _lastOnboardYaw = yaw;
+
+    double onboardTurned = Math.toDegrees(_onboardYawTotal);
+    double pigeonTurned = pigeonYaw - _pigeonStartYaw;
+
+    DogLog.log("Swerve/Onboard IMU/Yaw (deg)", Math.toDegrees(yaw));
+    DogLog.log("Swerve/Onboard IMU/Rate (deg per s)", Math.toDegrees(_onboardImu.getGyroRateZ()));
+    DogLog.log("Swerve/Onboard IMU/Turned Since Boot (deg)", onboardTurned);
+    DogLog.log("Swerve/Onboard IMU/Pigeon Turned Since Boot (deg)", pigeonTurned);
+    DogLog.log("Swerve/Onboard IMU/Drift vs Pigeon (deg)", onboardTurned - pigeonTurned);
   }
 
   /** Call every robot loop; v3 has no automatic mechanism periodic. */
@@ -741,6 +771,7 @@ public class Swerve extends TunerSwerveDrivetrain implements SelfChecked {
     DogLog.time("Timing/Swerve/periodic()");
 
     updateVisionPoseEstimates();
+    logOnboardImu();
 
     var speeds = getState().Velocity;
     _filteredSpeeds =
@@ -774,10 +805,15 @@ public class Swerve extends TunerSwerveDrivetrain implements SelfChecked {
       _acceptedEstimates.forEach(
           (e) -> {
             var stdDevs = e.stdDevs();
+            double thetaStdDevs =
+                visionMayCorrectHeading(
+                        e, RobotState.isDisabled(), getState().Velocity, _filteredSpeeds)
+                    ? stdDevs[2]
+                    : VisionPoseEstimator.IGNORED_STD_DEV;
             addVisionMeasurement(
                 e.pose().toPose2d(),
                 fpgaToCurrentTime(e.timestamp()),
-                VecBuilder.fill(stdDevs[0], stdDevs[1], stdDevs[2]));
+                VecBuilder.fill(stdDevs[0], stdDevs[1], thetaStdDevs));
           });
     }
 
@@ -986,5 +1022,29 @@ public class Swerve extends TunerSwerveDrivetrain implements SelfChecked {
     _simNotifier.close();
 
     _faultsTable.close();
+  }
+
+  /**
+   * CTRE's SysIdSwerveTranslation with TorqueCurrentFOC drive output instead of volts: drive motors
+   * get the requested amps, steer holds 0 degrees.
+   */
+  private static class SysIdSwerveTranslationTorqueCurrent implements SwerveRequest {
+    private final TorqueCurrentFOC _driveRequest = new TorqueCurrentFOC(0);
+    private final PositionVoltage _steerRequest = new PositionVoltage(0);
+    private double _amps = 0;
+
+    public SysIdSwerveTranslationTorqueCurrent withAmps(double amps) {
+      _amps = amps;
+      return this;
+    }
+
+    @Override
+    public StatusCode apply(
+        SwerveControlParameters parameters, SwerveModule<?, ?, ?>... modulesToApply) {
+      for (var module : modulesToApply) {
+        module.apply(_driveRequest.withOutput(_amps), _steerRequest.withPosition(0));
+      }
+      return StatusCode.OK;
+    }
   }
 }
