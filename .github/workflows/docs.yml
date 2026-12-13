@@ -1,0 +1,44 @@
+# Builds the Zensical docs site and publishes it to GitHub Pages.
+# One-time setup: Settings > Pages > Source: GitHub Actions. See docs/start/building-these-docs.md.
+name: Documentation
+
+on:
+  push:
+    branches: [main, wpilib-2027]
+    paths:
+      - docs/**
+      - zensical.toml
+      - requirements-docs.txt
+      - .github/workflows/docs.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# one deploy at a time; don't cancel a deploy that's already running
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/configure-pages@v6
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v6
+        with:
+          python-version: 3.x
+      - run: pip install -r requirements-docs.txt
+      # --strict fails the build on broken links, so a bad page never gets published
+      - run: zensical build --clean --strict
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+      - uses: actions/deploy-pages@v5
+        id: deployment
