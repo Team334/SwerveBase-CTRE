@@ -1,0 +1,11 @@
+C:\Users\Eric\Documents\GitHub\SwerveBase-CTRE-2027\docs\ctre\phoenix6.md
+C:\Users\Eric\Documents\GitHub\SwerveBase-CTRE-2027\docs\guides\autos-choreo.md
+C:\Users\Eric\Documents\GitHub\SwerveBase-CTRE-2027\docs\guides\overview.md
+C:\Users\Eric\Documents\GitHub\SwerveBase-CTRE-2027\docs\guides\robot-loop-and-opmodes.md
+C:\Users\Eric\Documents\GitHub\SwerveBase-CTRE-2027\docs\guides\vision-photonvision.md
+C:\Users\Eric\Documents\GitHub\SwerveBase-CTRE-2027\docs\index.md
+C:\Users\Eric\Documents\GitHub\SwerveBase-CTRE-2027\docs\logging-and-debugging.md
+C:\Users\Eric\Documents\GitHub\SwerveBase-CTRE-2027\docs\start\setup.md
+C:\Users\Eric\Documents\GitHub\SwerveBase-CTRE-2027\docs\systemcore\wpilib-2027.md
+C:\Users\Eric\Documents\GitHub\SwerveBase-CTRE-2027\docs\vendordeps.md
+C:\Users\Eric\Documents\GitHub\SwerveBase-CTRE-2027\docs\vision\apriltags.md
