@@ -2,6 +2,7 @@ package frc.robot.opmodes;
 
 import frc.lib.fault.FaultLogger;
 import frc.robot.Robot;
+import frc.robot.utils.FieldFrame;
 import org.wpilib.command3.Command;
 import org.wpilib.math.geometry.Pose2d;
 import org.wpilib.opmode.Utility;
@@ -38,8 +39,10 @@ public final class UtilityOpModes {
   @Utility(name = "Reset Pose")
   public static class ResetPose extends CommandOpMode {
     public ResetPose(Robot r) {
-      // the blue alliance wall corner, facing red
-      super(Command.noRequirements(co -> r.swerve().resetPose(Pose2d.ZERO)).named("Reset Pose"));
+      // the blue corner facing red, as before the Center/Red frame
+      super(
+          Command.noRequirements(co -> r.swerve().resetPose(FieldFrame.toRobotFrame(Pose2d.ZERO)))
+              .named("Reset Pose"));
     }
   }
 

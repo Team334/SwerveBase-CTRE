@@ -30,6 +30,10 @@ A **field layout** lists every tag's ID and its 3D pose on the field. WPILib 202
 
 ```java
 public static final Field field = Field.loadField(Fields.FRC_2026_REBUILT_WELDED);
+
+static {
+  centerOrigin(field);
+}
 ```
 
 - 2026 has two layouts, `FRC_2026_REBUILT_WELDED` and `FRC_2026_REBUILT_ANDY_MARK`, because the two
@@ -55,19 +59,29 @@ estimation is mostly about converting between frames correctly, so learn these.
 points up. Angles are counter-clockwise positive. A camera's position on the robot is given in this
 frame.
 
-**Field frame.** This repo uses the **blue wall** frame everywhere:
+**Field frames.** Two are in use:
 
-| Origin | +X points | Who uses it |
-|---|---|---|
-| blue alliance wall, right corner (seen from the blue driver station) | toward the red wall | this robot's pose, `getTagPose`, field JSON files, PhotonVision's uploaded layout, Limelight (`botpose_wpiblue`), Choreo paths |
+| Frame | Origin | +X points | Who uses it |
+|---|---|---|---|
+| Blue wall | blue alliance wall, right corner | toward the red wall | field JSON files, PhotonVision's uploaded layout, Limelight (`botpose_wpiblue`), Choreo paths |
+| Center/Red | center of the field | away from the red wall (toward blue) | this robot's pose, `getTagPose`, everything in `Swerve` |
 
-Because everything shares one frame, nothing gets converted. The field runs from 0 to its length in
-x and 0 to its width in y, so "is this pose on the field?" is `0 <= x <= length` and
-`0 <= y <= width` (plus a small margin), which is what the vision filter checks.
+`FieldConstants.centerOrigin` moves the origin to the field center and turns it 180 degrees:
 
-WPILib 2027 can also move the origin to the field center (`Field.setOrigin`, AdvantageScope's
-"Center/Red (Systemcore)" view). This repo waits for Choreo to adopt that before switching. See
-[This codebase](../guides/overview.md) for the AdvantageScope setting (**Blue Wall**).
+```java
+f.setOrigin(
+    new Pose3d(
+        f.getFieldLength() / 2, f.getFieldWidth() / 2, 0, new Rotation3d(0, 0, Math.PI)));
+```
+
+After that, `getTagPose` returns every tag in the Center/Red frame. A nice side effect: the field
+runs from `-length/2` to `+length/2`, so "is this pose on the field?" is just
+`Math.abs(x) <= length / 2`.
+
+Data that arrives in the blue-wall frame is converted in one place, `frc.robot.utils.FieldFrame`:
+`toRobotFrame(...)` turns blue-wall poses and rotations into Center/Red, and `toBlueFrame(...)` goes
+back (the Limelight needs this). See [This codebase](../guides/overview.md) for the AdvantageScope
+setting that matches the Center/Red frame.
 
 ## Calibration and the robot-to-camera transform
 
@@ -173,12 +187,11 @@ Limelight solves the pose on the camera and offers two methods:
   "ambiguity-free" and good "given a single tag". Its heading is your own gyro sent back.
 
 MegaTag2 wants yaw in the **blue-wall frame**, in degrees ("0 = robot facing red alliance wall",
-from the `SetRobotOrientation` javadoc). That's the robot's own frame, so `LimelightCamera.update`
-sends the heading as-is:
+from the `SetRobotOrientation` javadoc), so `LimelightCamera.update` converts first:
 
 ```java
 LimelightHelpers.SetRobotOrientation(
-    name, heading.getDegrees(), Math.toDegrees(yawRate), 0, 0, 0, 0);
+    name, FieldFrame.toBlueFrame(heading).getDegrees(), Math.toDegrees(yawRate), 0, 0, 0, 0);
 ```
 
 It then uses `getBotPoseEstimate_wpiBlue` (MegaTag1) when it sees 2+ tags and

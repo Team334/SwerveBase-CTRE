@@ -36,6 +36,7 @@ import frc.robot.Constants.VisionConstants;
 import frc.robot.Robot;
 import frc.robot.generated.TunerConstants;
 import frc.robot.generated.TunerConstants.TunerSwerveDrivetrain;
+import frc.robot.utils.FieldFrame;
 import frc.robot.utils.HolonomicController;
 import frc.robot.utils.LimelightCamera;
 import frc.robot.utils.VisionPoseEstimator;
@@ -422,16 +423,12 @@ public class Swerve extends TunerSwerveDrivetrain implements SelfChecked {
     // no requirements so it runs while disabled
     return Command.noRequirements(
             co -> {
-              Rotation2d rotation = operatorForward(MatchState.getAlliance().orElse(Alliance.BLUE));
+              Rotation2d rotation =
+                  FieldFrame.operatorForward(MatchState.getAlliance().orElse(Alliance.BLUE));
 
               resetPose(new Pose2d(getPose().getTranslation(), rotation));
             })
         .named("Reset Heading");
-  }
-
-  /** The field heading that faces away from an alliance's wall (blue-wall frame: +X is red). */
-  public static Rotation2d operatorForward(Alliance alliance) {
-    return alliance == Alliance.RED ? Rotation2d.k180deg : Rotation2d.ZERO;
   }
 
   /**
@@ -769,7 +766,7 @@ public class Swerve extends TunerSwerveDrivetrain implements SelfChecked {
       MatchState.getAlliance()
           .ifPresent(
               allianceColor -> {
-                setOperatorForwardDirection(operatorForward(allianceColor));
+                setOperatorForwardDirection(FieldFrame.operatorForward(allianceColor));
 
                 _hasAppliedDriverPerspective = true;
               });

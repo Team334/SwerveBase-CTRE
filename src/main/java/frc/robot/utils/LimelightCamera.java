@@ -103,9 +103,9 @@ public class LimelightCamera {
     DogLog.log(
         "Vision/" + name + "/Actual Pipeline", LimelightHelpers.getCurrentPipelineIndex(name));
 
-    // MegaTag2 wants yaw in the blue-wall frame (the same frame as ours), in degrees
+    // MegaTag2 wants yaw in Limelight's blue-wall frame, in degrees
     LimelightHelpers.SetRobotOrientation(
-        name, heading.getDegrees(), Math.toDegrees(yawRate), 0, 0, 0, 0);
+        name, FieldFrame.toBlueFrame(heading).getDegrees(), Math.toDegrees(yawRate), 0, 0, 0, 0);
 
     var estimate = toEstimate(LimelightHelpers.getBotPoseEstimate_wpiBlue(name));
     if (estimate == null || estimate.detectedTags().length < 2) {
@@ -128,12 +128,12 @@ public class LimelightCamera {
         VisionPoseEstimator.logValidPoseInterval(name, estimate, _lastValidTimestamp);
   }
 
-  // builds our estimate from a Limelight one; null when it saw no usable tags
+  // converts a blue-frame Limelight estimate into ours; null when it saw no usable tags
   VisionPoseEstimate toEstimate(PoseEstimate est) {
     // rawFiducials is empty when its array didn't match tagCount, so tag ids would be unknown
     if (est == null || est.tagCount == 0 || est.rawFiducials.length != est.tagCount) return null;
 
-    var pose = new Pose3d(est.pose);
+    var pose = new Pose3d(FieldFrame.toRobotFrame(est.pose));
     int[] tags = Arrays.stream(est.rawFiducials).mapToInt(f -> f.id).toArray();
     double ambiguity = est.tagCount == 1 ? est.rawFiducials[0].ambiguity : -1;
 
