@@ -95,4 +95,8 @@ public class Autos {
   public Command example() {
     return followTrajectory("example", true);
   }
+
+  public Command trenchNeutralBump() {
+    return followTrajectory("trenchNeutralBump", true);
+  }
 }

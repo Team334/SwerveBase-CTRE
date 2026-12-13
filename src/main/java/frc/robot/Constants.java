@@ -184,12 +184,12 @@ public final class Constants {
         Amps.of(120); // TODO: tune front slip current, default is 120A
 
     // full-stick driver speeds: Comp Drive teleop
-    public static final LinearVelocity compTranslationalVelocity = MetersPerSecond.of(4);
-    public static final AngularVelocity compAngularVelocity = RadiansPerSecond.of(Math.PI);
+    public static final LinearVelocity compTranslationalVelocity = MetersPerSecond.of(4.5);
+    public static final AngularVelocity compAngularVelocity = RadiansPerSecond.of(2 * Math.PI);
 
     // full-stick driver speeds: Testing Drive teleop, safer for the pit and practice
-    public static final LinearVelocity testingTranslationalVelocity = MetersPerSecond.of(1.5);
-    public static final AngularVelocity testingAngularVelocity = RadiansPerSecond.of(Math.PI / 2);
+    public static final LinearVelocity testingTranslationalVelocity = MetersPerSecond.of(2.5);
+    public static final AngularVelocity testingAngularVelocity = RadiansPerSecond.of(Math.PI);
 
     public static final LinearVelocity profileTranslationalVelocity = MetersPerSecond.of(1);
     public static final LinearAcceleration profileTranslationalAcceleration =

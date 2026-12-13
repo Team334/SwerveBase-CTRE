@@ -47,7 +47,9 @@ public final class SysIdOpModes {
 
   // Swerve Steer: steer gains
 
-  @Utility(name = "Steer Forward Quasistatic", group = "Swerve SysId")
+  @Utility(
+      name = "Steer Forward Quasistatic",
+      group = "Swerve SysId") // cant be more than 12 char for group name
   public static class SteerForwardQuasistatic extends CommandOpMode {
     public SteerForwardQuasistatic(Robot r) {
       super(r.swerve().steerSysId(Test.FORWARD_QUASISTATIC));

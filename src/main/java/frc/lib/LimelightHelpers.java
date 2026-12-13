@@ -5,7 +5,6 @@
 
 package frc.lib;
 
-import frc.lib.LimelightHelpers.PoseEstimate;
 import java.util.Arrays;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
