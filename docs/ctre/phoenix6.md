@@ -286,9 +286,9 @@ mechanism). `TunerConstants.createDrivetrain()` returns `new Swerve(...)`.
 `RobotCentricFacingAngle` and the `SysId...` ones) implement `SwerveRequest.NativeSwerveRequest`:
 their math runs in CTRE's compiled library at the odometry rate, so you can't step into them with
 the Java debugger. A request written in Java implements `apply(...)`, which the odometry thread
-calls back. Our `SysIdSwerveTranslationTorqueCurrent` (bottom of `Swerve.java`) is a full example:
-it sends a `TorqueCurrentFOC` to each drive motor and a `PositionVoltage` to each steer motor with
-`module.apply(driveRequest, steerRequest)`.
+calls back. Inside it, `module.apply(driveRequest, steerRequest)` sends any control request to each
+module's drive and steer motors, for example a `TorqueCurrentFOC` to the drive and a
+`PositionVoltage` to the steer.
 
 ## Simulation
 
