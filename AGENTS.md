@@ -23,7 +23,7 @@
 - `src/main/java/frc/robot/utils/` - Utility files that are helper files to mechanisms.
 - `src/main/java/frc/lib/` — Library Files that are custom made.
 - `src/main/deploy/` — Choreo paths, autos, and configuration files deployed to SystemCore.
-- `src/main/test/` — Test Checks that are required to pass for the code to deploy.
+- `src/test/java/` — Test Checks that are required to pass for the code to deploy.
 - `graphify-out/` - Refer to Graphify at all times, and update the graphify if new/changed files
 
 ## Build & Verification Commands
@@ -41,7 +41,7 @@ AI agents frequently hallucinate Commands v2 patterns. Strictly follow **Command
 - **Compositions via Coroutines:** Orchestrate multi-step or multi-mechanism actions inside a parent coroutine using `coroutine.await(childCmd)` for sequential steps and `coroutine.fork(...)` / `coroutine.awaitAll(...)` for concurrent actions.
 - **Cleanup:** Place cleanup/stop logic after the main loop or in `onExit(...)` so mechanisms stop safely if interrupted or canceled.
 - **Encapsulation:** Keep motor controller and sensor hardware calls strictly inside `mechanisms/`. Never access hardware objects directly from `commands/` or `RobotContainer`.
-- **Units:** Use WPILib's `edu.wpi.first.units` (`Meters`, `Radians`, `Volts`, `Amps`) or explicitly suffix variable names with units (`kMaxSpeedMetersPerSecond`).
+- **Units:** Use WPILib's `org.wpilib.units` (`Meters`, `Radians`, `Volts`, `Amps`) or explicitly suffix variable names with units (`kMaxSpeedMetersPerSecond`).
 
 ## Hardware Safety & Strict Guardrails
 - **NEVER guess CAN IDs or Ports:** Ask the user or leave a clearly marked `TODO` placeholder if a hardware ID is unknown.

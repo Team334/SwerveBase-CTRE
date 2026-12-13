@@ -49,14 +49,19 @@ encoders measure how far the wheels rolled, and
 
 ## 3. SysId
 
-Three routines, each split into four utility OpModes (group **Swerve SysId** in `SysIdOpModes`), one per
+Each routine is split into four utility OpModes (group **Swerve SysId** in `SysIdOpModes`), one per
 test: `<Routine> Forward Quasistatic`, `Reverse Quasistatic`, `Forward Dynamic`, `Reverse Dynamic`.
 
 | Routine | What it moves | Gives |
 |---|---|---|
-| Translation | drives all modules forward/back (4 V step) | **drive** gains → `TunerConstants.driveGains` |
 | Steer | spins the steer motors in place, drive coasting (7 V step) | **steer** gains → `TunerConstants.steerGains` |
 | Rotation | spins the robot in place (π rad/s step) | heading gains, and kA per module for the MOI calculator |
+| Translation (off) | drives all modules forward/back (4 V step) | voltage drive gains, which this drive doesn't use |
+
+**The drive isn't tuned with SysId.** It closes its loop in `TorqueCurrentFOC`, and SysId only fits
+voltage control. Tune its kS and kP by hand instead ([Drive gains](#drive-gains-torquecurrentfoc)).
+The Translation OpModes are commented out in `SysIdOpModes`; uncomment them only if the drive goes
+back to `ClosedLoopOutputType.Voltage`.
 
 Comment out the routines you aren't using in `SysIdOpModes` to keep the DS list short.
 
@@ -77,19 +82,14 @@ Comment out the routines you aren't using in `SysIdOpModes` to keep the DS list 
    ([CTRE Log Extractor](https://v6.docs.ctr-electronics.com/en/latest/docs/tuner/tools/log-extractor.html)).
 2. **SysId tool**: open the `.wpilog`. **Test State** = the `state` string entry.
 3. Motor entries:
-   - **Translation**: one drive motor's **Position**, **Velocity**, and `torque_current_amps` (or
-     that motor's **TorqueCurrent**) in the voltage role. The drive closes its loop in
-     `TorqueCurrentFOC`, so this test drives in **amps**, not volts, and the gains come out in amps.
-     Units: rotations. CTRE drive gains act on **rotor rotations (before the gear ratio)**, so use
-     the motor's raw rotor values as-is; don't scale by the gear ratio. Constant current is
-     constant acceleration, so disable early if the robot runs out of room.
    - **Steer**: one steer motor's Position / Velocity / MotorVoltage. CTRE steer gains act on
      **azimuth rotations (after the gear ratio)**.
    - **Rotation**: `rotational_rate` takes the voltage role (it's the requested rad/s).
+   - **Translation** (only if re-enabled for a Voltage drive): one drive motor's Position,
+     Velocity, MotorVoltage. CTRE drive gains act on **rotor rotations (before the gear ratio)**.
 
    TODO: CTRE doesn't document exactly which entries and unit settings to pick for swerve. Check
-   the first steer results against the `kV ≈ 12 V / free speed` sanity check before trusting them
-   (that check doesn't apply to the amp-based drive gains).
+   the first results against the `kV ≈ 12 V / free speed` sanity check before trusting them.
 4. Analysis type **Simple Motor**. Load, then check the diagnostics.
 
 ### Reading the results
@@ -108,20 +108,44 @@ Comment out the routines you aren't using in `SysIdOpModes` to keep the DS list 
 
 ```java
 // TunerConstants
-private static final Slot0Configs driveGains =
-    new Slot0Configs().withKP(<kP>).withKS(<kS>).withKA(<kA>);      // drive, in amps
 private static final SlotConfigs steerGains =
     new SlotConfigs().withKP(<kP>).withKD(<kD>).withKS(<kS>).withKV(<kV>) /* ... */;
 ```
 
-- **Drive** (`TorqueCurrentFOC`, amps): kS (amps to break friction) and kA (amps per rot/s²) do the
-  work. kV is usually near 0, because current sets torque, not speed. kP is in amps per rot/s and
-  ends up much larger than a voltage kP would. The drive gains are 0 until this is done, so auto,
-  Drive To and drive-facing won't move the robot. Open-loop teleop driving still works.
 - **Steer**: the PID matters most. Raise kP until modules snap to angle without buzzing, add kD to
-  stop overshoot. kS/kV help but are often optional.
-- Steer uses `ClosedLoopOutputType.Voltage`, so SysId's voltage gains apply directly. Drive uses
-  `TorqueCurrentFOC` (Phoenix Pro), so its gains are in amps.
+  stop overshoot. kS/kV help but are often optional. Steer uses `ClosedLoopOutputType.Voltage`, so
+  SysId's voltage gains apply directly.
+
+### Drive gains (TorqueCurrentFOC)
+
+The drive's closed loop (auto, Drive To, drive-facing) is **VelocityTorqueCurrentFOC**, so its gains
+are in **amps**, not volts. CTRE's guidance (their engineer's answer in the Chief Delphi thread
+"Tuning Feedforwards with CTRE FOC (TorqueCurrentFOC) and SysID", Dec 2025): for a TorqueCurrentFOC
+velocity loop you only tune **kS, then kP**. kV only covers viscous friction,
+which is small on swerve, so leave it at 0. Don't use SysId here; it only fits voltage control.
+
+The drive gains are 0 until you do this, so the closed loop won't move the robot. Open-loop teleop
+driving (`OpenLoopVoltage`) doesn't use them and works the whole time.
+
+1. **kS**: the torque current just before the wheel starts to move. With the robot on blocks, use
+   Phoenix Tuner X's control panel to command `TorqueCurrentFOC` on one drive motor and raise it
+   slowly until the wheel just starts turning. Note the amps. Do all four and average them. On the
+   floor the number is a bit higher (carpet), so treat the blocks value as a starting point.
+2. **kP** (amps per rotor rot/s of error): put kS in `driveGains`, start kP small, deploy, and drive
+   with Drive To or an auto on the floor. In AdvantageScope, compare `Swerve/Desired Module States`
+   with `Swerve/Module States`. Raise kP until the speeds track without buzzing or oscillating.
+3. Leave kA at 0 unless the robot lags when it accelerates.
+
+```java
+// TunerConstants
+private static final Slot0Configs driveGains =
+    new Slot0Configs().withKP(<kP>).withKI(0).withKD(0).withKS(<kS>).withKV(0);
+```
+
+!!! warning "Unverified on SystemCore"
+    Commanding a motor from Tuner X needs the device to accept Tuner X control. On a roboRIO,
+    FRC-locked devices only run while the robot is enabled. Check CTRE's Tuner X docs for how this
+    works with SystemCore before relying on step 1.
 
 ## 4. Chassis MOI and Choreo limits
 

@@ -129,8 +129,10 @@ Then add four `@Utility` OpModes, one per test (copy a block from `SysIdOpModes`
    Don't use third-party converters. Logs from devices without Phoenix Pro export a limited signal
    set; use **Deep Scan** if Pro signals are missing.
 
-TODO: confirm where SystemCore stores robot logs (WPILib's docs still list the roboRIO's
-`/home/lvuser/logs` or a USB drive's `logs` folder).
+On SystemCore, CTRE's `SignalLogger` writes `.hoot` files to a `logs` folder on the first USB flash
+drive it finds, or to `/home/systemcore/logs` if there's none (Phoenix 26.70 `SignalLogger`
+javadoc). WPILib's `DataLogManager` uses the same rule for `.wpilog` files (alpha-8 javadoc). A USB
+drive is the easy way to carry logs off the robot.
 
 ## Step 3: load it in SysId
 

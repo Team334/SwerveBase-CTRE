@@ -74,8 +74,8 @@ field frame (see [Robot loop and OpModes](robot-loop-and-opmodes.md#field-centri
 
 1. `./gradlew simulateJava` (or "WPILib: Simulate Robot Code" in VS Code). The sim GUI opens.
 2. In the sim Driver Station panel, pick the **alliance station** (it decides which way "forward"
-   is), choose an OpMode (Teleop **Drive**, Autonomous **Example**, or a Utility mode), then
-   **Enable**. Nothing moves while disabled or with no OpMode selected.
+   is), choose an OpMode (Teleop **Testing Drive** or **Comp Drive**, Autonomous **Example**, or a
+   Utility mode), then **Enable**. Nothing moves while disabled or with no OpMode selected.
 3. Map a joystick (or the keyboard) to port 0 for the driver controller.
 4. Open AdvantageScope 2027, **File > Connect to Simulator**, and set
    **App > Show Preferences > Coordinate System** to **Center/Red (Systemcore)**. The pose is at

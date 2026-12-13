@@ -34,9 +34,10 @@ public class TunerConstants {
   // output type specified by SwerveModuleConstants.DriveMotorClosedLoopOutput
   // Units are amps (TorqueCurrentFOC), not volts. The old Voltage gains (kP 0.1, kS 0.07311,
   // kV 0.11683) don't carry over.
-  // TODO: run the Translation SysId OpModes (now in amps) and fill these in; with zero gains the
-  // drive won't move under closed-loop velocity (auto, Drive To, drive facing). Open-loop teleop
-  // driving is unaffected.
+  // TODO: tune kS (torque current just before the wheels move) then kP, per CTRE; kV stays 0 (it
+  // only covers viscous friction, small on swerve). Not SysId: see docs/tuning/swerve.md. With zero
+  // gains the drive won't move under closed-loop velocity (auto, Drive To, drive facing).
+  // Open-loop teleop driving is unaffected.
   private static final Slot0Configs driveGains =
       new Slot0Configs().withKP(0).withKI(0).withKD(0).withKS(0).withKV(0);
 

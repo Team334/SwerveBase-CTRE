@@ -69,15 +69,18 @@ distance² and are multiplied by `singleTagStdDevsScaler` (single tag),
 `translationStdDevsScaler` / `thetaStdDevsScaler`, and the camera's own scaler. They are sorted by
 timestamp and passed to CTRE's `addVisionMeasurement`.
 
-Set `Swerve`'s "Ignore Vision Estimates" to drop all of them (for example while testing odometry).
+To drop all of them (for example while testing odometry), set `_ignoreVisionEstimates` to `true` in
+`Swerve` and redeploy. It's logged as "Ignore Vision Estimates" but can't be changed from a
+dashboard.
 
 ## Heading source
 
 Vision always corrects x/y. It corrects **heading** only when both are true
 (`Swerve.visionMayCorrectHeading`):
 
-- the estimate used **2+ tags**. Single-tag trig solves and Limelight MegaTag2 take their heading
-  from our gyro, so feeding it back would fix nothing.
+- the estimate used **2+ tags**. A single tag's PnP heading is noisy and can flip between the two
+  ambiguous solutions (the trig solve only picks which one to keep), and Limelight MegaTag2's
+  heading is our own gyro fed back, so neither can be trusted to correct the gyro.
 - the robot is **disabled**, or **nearly still**: under `VisionConstants.headingMaxLinearVelocity`
   and `headingMaxAngularVelocity`, checked on both raw and filtered speeds. A yaw-rate limit alone
   would let full-speed straight driving through.

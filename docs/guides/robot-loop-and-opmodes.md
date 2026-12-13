@@ -24,7 +24,7 @@ This project's OpModes (`frc.robot.opmodes`):
 | Utility | Wheel Radius Characterization | see [Tuning swerve](../tuning/swerve.md) |
 | Utility | Calculate Chassis MOI | see [Tuning swerve](../tuning/swerve.md) |
 | Utility | Calculate Motor Max Speed/Torque | prints max speed and torque as an info alert |
-| Utility | Translation / Steer / Rotation + Forward/Reverse Quasistatic/Dynamic | one swerve SysId test each, group **Swerve SysId** (`SysIdOpModes`) |
+| Utility | Steer / Rotation + Forward/Reverse Quasistatic/Dynamic | one swerve SysId test each, group **Swerve SysId** (`SysIdOpModes`; Translation is commented out, see [Tuning swerve](../tuning/swerve.md)) |
 
 Each teleop sets its speed caps in `start()` (on Enable), not in its constructor (which runs when
 it's picked on the DS). Until a teleop starts, the caps are the Testing ones.

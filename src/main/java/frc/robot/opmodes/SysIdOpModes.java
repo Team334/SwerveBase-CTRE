@@ -13,35 +13,37 @@ import org.wpilib.opmode.Utility;
 public final class SysIdOpModes {
   private SysIdOpModes() {}
 
-  // Swerve Translation: drive gains
+  // Swerve Translation: voltage drive gains. Off because the drive closes its loop in
+  // TorqueCurrentFOC, which SysId doesn't fit; tune kS then kP instead (docs/tuning/swerve.md).
+  // Uncomment only if the drive goes back to ClosedLoopOutputType.Voltage.
 
-  @Utility(name = "Translation Forward Quasistatic", group = "Swerve SysId")
-  public static class TranslationForwardQuasistatic extends CommandOpMode {
-    public TranslationForwardQuasistatic(Robot r) {
-      super(r.swerve().translationSysId(Test.FORWARD_QUASISTATIC));
-    }
-  }
+  // @Utility(name = "Translation Forward Quasistatic", group = "Swerve SysId")
+  // public static class TranslationForwardQuasistatic extends CommandOpMode {
+  //   public TranslationForwardQuasistatic(Robot r) {
+  //     super(r.swerve().translationSysId(Test.FORWARD_QUASISTATIC));
+  //   }
+  // }
 
-  @Utility(name = "Translation Reverse Quasistatic", group = "Swerve SysId")
-  public static class TranslationReverseQuasistatic extends CommandOpMode {
-    public TranslationReverseQuasistatic(Robot r) {
-      super(r.swerve().translationSysId(Test.REVERSE_QUASISTATIC));
-    }
-  }
+  // @Utility(name = "Translation Reverse Quasistatic", group = "Swerve SysId")
+  // public static class TranslationReverseQuasistatic extends CommandOpMode {
+  //   public TranslationReverseQuasistatic(Robot r) {
+  //     super(r.swerve().translationSysId(Test.REVERSE_QUASISTATIC));
+  //   }
+  // }
 
-  @Utility(name = "Translation Forward Dynamic", group = "Swerve SysId")
-  public static class TranslationForwardDynamic extends CommandOpMode {
-    public TranslationForwardDynamic(Robot r) {
-      super(r.swerve().translationSysId(Test.FORWARD_DYNAMIC));
-    }
-  }
+  // @Utility(name = "Translation Forward Dynamic", group = "Swerve SysId")
+  // public static class TranslationForwardDynamic extends CommandOpMode {
+  //   public TranslationForwardDynamic(Robot r) {
+  //     super(r.swerve().translationSysId(Test.FORWARD_DYNAMIC));
+  //   }
+  // }
 
-  @Utility(name = "Translation Reverse Dynamic", group = "Swerve SysId")
-  public static class TranslationReverseDynamic extends CommandOpMode {
-    public TranslationReverseDynamic(Robot r) {
-      super(r.swerve().translationSysId(Test.REVERSE_DYNAMIC));
-    }
-  }
+  // @Utility(name = "Translation Reverse Dynamic", group = "Swerve SysId")
+  // public static class TranslationReverseDynamic extends CommandOpMode {
+  //   public TranslationReverseDynamic(Robot r) {
+  //     super(r.swerve().translationSysId(Test.REVERSE_DYNAMIC));
+  //   }
+  // }
 
   // Swerve Steer: steer gains
 

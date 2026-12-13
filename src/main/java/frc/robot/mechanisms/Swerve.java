@@ -8,19 +8,14 @@ import static org.wpilib.units.Units.*;
 
 import choreo.trajectory.SwerveSample;
 import com.ctre.phoenix6.SignalLogger;
-import com.ctre.phoenix6.StatusCode;
 import com.ctre.phoenix6.Utils;
 import com.ctre.phoenix6.configs.CurrentLimitsConfigs;
-import com.ctre.phoenix6.controls.PositionVoltage;
-import com.ctre.phoenix6.controls.TorqueCurrentFOC;
 import com.ctre.phoenix6.hardware.CANcoder;
 import com.ctre.phoenix6.hardware.TalonFX;
-import com.ctre.phoenix6.swerve.SwerveDrivetrain.SwerveControlParameters;
 import com.ctre.phoenix6.swerve.SwerveDrivetrainConstants;
 import com.ctre.phoenix6.swerve.SwerveModule;
 import com.ctre.phoenix6.swerve.SwerveModule.DriveRequestType;
 import com.ctre.phoenix6.swerve.SwerveModuleConstants;
-import com.ctre.phoenix6.swerve.SwerveRequest;
 import com.ctre.phoenix6.swerve.SwerveRequest.*;
 import com.ctre.phoenix6.swerve.utility.WheelForceCalculator.Feedforwards;
 import dev.doglog.DogLog;
@@ -130,39 +125,26 @@ public class Swerve extends TunerSwerveDrivetrain implements SelfChecked {
   // percentage of max achievable speed and torque, leaving headroom for pose PID
   private final TunableDouble _headroom = DogLog.tunable("Calculator/Headroom", .8);
 
-  private final SysIdSwerveTranslationTorqueCurrent _translationCharacterization =
-      new SysIdSwerveTranslationTorqueCurrent();
+  private final SysIdSwerveTranslation _translationCharacterization = new SysIdSwerveTranslation();
   private final SysIdSwerveSteerGains _steerCharacterization = new SysIdSwerveSteerGains();
   private final SysIdSwerveRotation _rotationCharacterization = new SysIdSwerveRotation();
 
   // v3 SysIdRoutine logs the same state strings as 2026 ("quasistatic-forward", ...), so the
   // CTRE SignalLogger flow is unchanged. TODO: on the first real run, confirm the Phoenix 26.70
   // hoot -> wpilog export loads in the 2027 SysId app (not testable in sim).
-  // Drive closes its loop in TorqueCurrentFOC, so translation is characterized in amps: in the
-  // SysId app pick "torque_current_amps" (or a drive motor's TorqueCurrent) as the "voltage".
+  // Voltage gains: only for a drive on ClosedLoopOutputType.Voltage. The drive uses
+  // TorqueCurrentFOC, which SysId doesn't fit (tune kS then kP instead, docs/tuning/swerve.md), so
+  // its OpModes are commented out in SysIdOpModes.
   private final SysIdRoutine _translationRoutine =
       new SysIdRoutine(
           new SysIdRoutine.Config(
-              // Torque current is constant acceleration, so the timeout caps travel. Per amp: 4
-              // modules * 0.0191 Nm/A * 6.03 gearing / 0.0494 m wheel / 60.6 kg ~= 0.154 m/s^2.
-              // Ignoring friction, 3 s travels ~2.1 m quasistatic (ramp to 9 A) and ~3.5 m
-              // dynamic (5 A step): clear about 4 m. TODO: recheck if the robot's mass or gearing
-              // changes
-              /* This is in amps per second, but SysId only supports "volts per second" */
-              Volts.of(3).per(Second),
-              /* This is in amps, but SysId only supports "volts" */
-              Volts.of(5),
-              Seconds.of(3),
+              SysIdRoutine.Config.DEFAULT_RAMP_RATE, // Use default ramp rate (1 V/s)
+              Volts.of(4), // Reduce dynamic step voltage to 4 V to prevent brownout
+              SysIdRoutine.Config.DEFAULT_TIMEOUT, // Use default timeout (10 s)
               // Log state with SignalLogger class
               state -> SignalLogger.writeString("state", state.toString())),
           new SysIdRoutine.SysIdMechanism(
-              output -> {
-                // output is actually amps, but SysId only supports "volts"
-                setControl(_translationCharacterization.withAmps(output.in(Volts)));
-                SignalLogger.writeDouble("torque_current_amps", output.in(Volts));
-              },
-              null,
-              this));
+              output -> setControl(_translationCharacterization.withVolts(output)), null, this));
 
   private final SysIdRoutine _steerRoutine =
       new SysIdRoutine(
@@ -724,9 +706,9 @@ public class Swerve extends TunerSwerveDrivetrain implements SelfChecked {
   }
 
   /**
-   * Whether vision may correct heading: only from a solve that found it independently (2+ tags;
-   * single-tag and MegaTag2 headings are our own gyro fed back), and only while disabled or nearly
-   * still. Raw speeds catch motion starting, filtered speeds catch the blur just after stopping.
+   * Whether vision may correct heading: only from a 2+ tag solve (a single-tag PnP heading is noisy
+   * and ambiguous; MegaTag2's is our own gyro fed back), and only while disabled or nearly still.
+   * Raw speeds catch motion starting, filtered speeds catch the blur just after stopping.
    */
   static boolean visionMayCorrectHeading(
       VisionPoseEstimate estimate,
@@ -1022,29 +1004,5 @@ public class Swerve extends TunerSwerveDrivetrain implements SelfChecked {
     _simNotifier.close();
 
     _faultsTable.close();
-  }
-
-  /**
-   * CTRE's SysIdSwerveTranslation with TorqueCurrentFOC drive output instead of volts: drive motors
-   * get the requested amps, steer holds 0 degrees.
-   */
-  private static class SysIdSwerveTranslationTorqueCurrent implements SwerveRequest {
-    private final TorqueCurrentFOC _driveRequest = new TorqueCurrentFOC(0);
-    private final PositionVoltage _steerRequest = new PositionVoltage(0);
-    private double _amps = 0;
-
-    public SysIdSwerveTranslationTorqueCurrent withAmps(double amps) {
-      _amps = amps;
-      return this;
-    }
-
-    @Override
-    public StatusCode apply(
-        SwerveControlParameters parameters, SwerveModule<?, ?, ?>... modulesToApply) {
-      for (var module : modulesToApply) {
-        module.apply(_driveRequest.withOutput(_amps), _steerRequest.withPosition(0));
-      }
-      return StatusCode.OK;
-    }
   }
 }
