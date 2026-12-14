@@ -180,8 +180,9 @@ public final class UtilityOpModes {
 }
 ```
 
-`Swerve` also has a `private static class SysIdSwerveTranslationTorqueCurrent` that only `Swerve`
-uses.
+`Swerve` also has a `private class WheelRadiusCharacterizationState` that only `Swerve` uses. It
+has no `static`, so it's an **inner** class: each one belongs to a `Swerve` object and can use that
+object's fields.
 
 ## Records
 

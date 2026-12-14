@@ -133,7 +133,7 @@ spotless {
     format 'xml', {
         target fileTree('.') {
             include '**/*.xml'
-            exclude '**/build/**', '**/build-*/**'
+            exclude '**/build/**', '**/build-*/**', '.venv/**', 'site/**'
         }
         eclipseWtp('xml')
         trimTrailingWhitespace()
