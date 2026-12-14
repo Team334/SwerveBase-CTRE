@@ -46,6 +46,7 @@ Checked against the committed versions on the `wpilib-2027` branch:
 | WPILib (GradleRIO) | `2027.0.0-alpha-8` |
 | CTRE Phoenix 6 | `26.70.0-alpha-2` |
 | PhotonLib | `dev-v2027.0.0-alpha-2-89-g4b8d9b50` |
+| LimelightLib 2 | `2027.1.6-alpha7` |
 | ChoreoLib | `2027.0.0-alpha-3` |
 | DogLog | `2027.4.0` |
 

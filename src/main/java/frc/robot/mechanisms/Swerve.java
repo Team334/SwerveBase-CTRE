@@ -1006,6 +1006,7 @@ public class Swerve extends TunerSwerveDrivetrain implements SelfChecked {
     super.close();
 
     _cameras.forEach(c -> c.close());
+    _limelights.forEach(LimelightCamera::close);
 
     _simNotifier.close();
 

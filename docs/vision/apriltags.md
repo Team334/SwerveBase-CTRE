@@ -7,7 +7,7 @@ are in play, how a camera image becomes a robot pose, and how that pose is blend
 
 !!! warning "Pre-release software"
     Checked against WPILib `2027.0.0-alpha-8`, PhotonLib `dev-v2027.0.0-alpha-2-89-g4b8d9b50`,
-    Phoenix 6 `26.70.0-alpha-2` and `LimelightHelpers` v1.14 (in `frc.lib`). PhotonVision and the
+    Phoenix 6 `26.70.0-alpha-2` and LimelightLib 2 `2027.1.6-alpha7`. PhotonVision and the
     2027 field APIs are still changing.
 
 ## What an AprilTag is
@@ -63,7 +63,7 @@ frame.
 
 | Frame | Origin | +X points | Who uses it |
 |---|---|---|---|
-| Blue wall | blue alliance wall, right corner | toward the red wall | field JSON files, PhotonVision's uploaded layout, Limelight (`botpose_wpiblue`), Choreo paths |
+| Blue wall | blue alliance wall, right corner | toward the red wall | field JSON files, PhotonVision's uploaded layout, Limelight (`MT1_WPIBLUE`/`MT2_WPIBLUE`), Choreo paths |
 | Center/Red | center of the field | away from the red wall (toward blue) | this robot's pose, `getTagPose`, everything in `Swerve` |
 
 `FieldConstants.centerOrigin` moves the origin to the field center and turns it 180 degrees:
@@ -185,20 +185,20 @@ Limelight solves the pose on the camera and offers two methods:
   with more than one tag "it is resilient to individual tag ambiguities", but with a single tag
   "there is still some risk of ambiguity flipping".
 - **MegaTag2** "assumes that you know your robot's heading (yaw)". Robot code sends the yaw every
-  frame with `LimelightHelpers.SetRobotOrientation(...)`, and in return gets an estimate that is
+  frame with `Limelight.setRobotOrientation(...)`, and in return gets an estimate that is
   "ambiguity-free" and good "given a single tag". Its heading is your own gyro sent back.
 
-MegaTag2 wants yaw in the **blue-wall frame**, in degrees ("0 = robot facing red alliance wall",
-from the `SetRobotOrientation` javadoc), so `LimelightCamera.update` converts first:
+MegaTag2 wants yaw in the **blue-wall frame**, in degrees (0 = robot facing the red alliance wall,
+as Limelight's older `LimelightHelpers` javadoc put it), so `LimelightCamera.update` converts
+first:
 
 ```java
 var blueYaw = heading.plus(_origin.getRotation());
-LimelightHelpers.SetRobotOrientation(
-    name, blueYaw.getDegrees(), Math.toDegrees(yawRate), 0, 0, 0, 0);
+_limelight.setRobotOrientation(blueYaw.getDegrees(), Math.toDegrees(yawRate), 0, 0, 0, 0, true);
 ```
 
-It then uses `getBotPoseEstimate_wpiBlue` (MegaTag1) when it sees 2+ tags and
-`getBotPoseEstimate_wpiBlue_MegaTag2` otherwise.
+Then, for each frame from `readResultsQueue()`, it uses `PoseEstimateType.MT1_WPIBLUE` (MegaTag1)
+when it sees 2+ fielded tags and `MT2_WPIBLUE` otherwise.
 
 | Method | Runs on | Heading comes from | Used here when |
 |---|---|---|---|

@@ -3,7 +3,7 @@
 Source: the team's "Team 334 Swerve Drive Notes", agreed in chat.
 
 ## Vision and heading
-- PhotonVision cameras stay on `VisionPoseEstimator`. A new `LimelightCamera` wraps `LimelightHelpers` (ported to `org.wpilib`). Limelights are optional and listed in `Constants`; the list may be empty. An unplugged Limelight reports a fault (FaultLogger, like the Photon cameras) and logs "Is <name> Connected".
+- PhotonVision cameras stay on `VisionPoseEstimator`. A new `LimelightCamera` wraps the LimelightLib 2 vendordep (updated 2026-12-13; it first wrapped a ported `LimelightHelpers`). Limelights are optional and listed in `Constants`; the list may be empty. An unplugged Limelight reports a fault (FaultLogger, like the Photon cameras) and logs "Is <name> Connected".
 - Both camera kinds feed the same accepted/rejected estimate lists in `Swerve`.
 - **Heading gate.** Vision theta is fused only when the estimate is a multi-tag solve (2+ tags) and the robot is disabled or nearly still. Otherwise theta std dev is set to "ignore", so the Pigeon alone sets heading.
   - A single-tag PnP heading is noisy and ambiguous (the trig solve only picks which of the two answers to keep), and Limelight MegaTag2's heading is the gyro heading we send it, so neither may correct heading. Limelight MegaTag1 and Photon multi-tag with 2+ tags can.

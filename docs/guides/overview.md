@@ -53,7 +53,8 @@ default for FRC fields:
 `Field.getTagPose(id)`, which applies it. Some data still arrives in the old blue-wall frame (origin
 at the blue alliance wall corner):
 
-- **Limelight** poses (`botpose_wpiblue`): `LimelightCamera` converts them with the field's origin.
+- **Limelight** poses (LimelightLib 2's `MT1_WPIBLUE`/`MT2_WPIBLUE`): `LimelightCamera` converts them
+  with the field's origin.
 - **Choreo paths** (ChoreoLib alpha-3): followed as-is, *not* converted, so autos are off until
   Choreo saves center-origin paths. See [Autos with Choreo](autos-choreo.md).
 

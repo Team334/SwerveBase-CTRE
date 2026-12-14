@@ -3,8 +3,6 @@ package frc.robot.utils;
 import static frc.lib.util.UnitTestingUtil.*;
 import static org.junit.jupiter.api.Assertions.*;
 
-import frc.lib.LimelightHelpers.PoseEstimate;
-import frc.lib.LimelightHelpers.RawFiducial;
 import frc.robot.Constants.FieldConstants;
 import frc.robot.Constants.VisionConstants;
 import frc.robot.utils.LimelightCamera.LimelightCameraConstants;
@@ -30,15 +28,7 @@ public class LimelightCameraTest {
 
   @AfterEach
   public void close() {
-    reset();
-  }
-
-  private static RawFiducial tag(int id, double ambiguity) {
-    return new RawFiducial(id, 0, 0, 0, 2, 2, ambiguity);
-  }
-
-  private static PoseEstimate blueEstimate(Pose2d bluePose, RawFiducial... tags) {
-    return new PoseEstimate(bluePose, 1.5, 20, tags.length, 0, 2, 0, tags, false);
+    reset(_camera);
   }
 
   @Test
@@ -46,7 +36,7 @@ public class LimelightCameraTest {
     // 1 m toward the red wall from field center, facing the red wall
     var est =
         _camera.toEstimate(
-            blueEstimate(new Pose2d(L / 2 + 1, W / 2, Rotation2d.ZERO), tag(1, 0), tag(2, 0)));
+            new Pose2d(L / 2 + 1, W / 2, Rotation2d.ZERO), 1.5, new int[] {1, 2}, -1, 2, false);
 
     assertNotNull(est);
     assertEquals(-1, est.pose().getX(), 1e-9);
@@ -60,18 +50,9 @@ public class LimelightCameraTest {
   @Test
   void megaTag2NeverCarriesHeading() {
     // MegaTag2's heading is our own gyro, even when it sees 2+ tags
-    var mt2 =
-        new PoseEstimate(
-            new Pose2d(L / 2 + 1, W / 2, Rotation2d.ZERO),
-            1.5,
-            20,
-            2,
-            0,
-            2,
-            0,
-            new RawFiducial[] {tag(1, 0), tag(2, 0)},
-            true);
-    var est = _camera.toEstimate(mt2);
+    var est =
+        _camera.toEstimate(
+            new Pose2d(L / 2 + 1, W / 2, Rotation2d.ZERO), 1.5, new int[] {1, 2}, -1, 2, true);
 
     assertTrue(est.isValid());
     assertEquals(VisionPoseEstimator.IGNORED_STD_DEV, est.stdDevs()[2]);
@@ -81,21 +62,20 @@ public class LimelightCameraTest {
   void ambiguousSingleTagIsRejected() {
     var est =
         _camera.toEstimate(
-            blueEstimate(
-                new Pose2d(L / 2, W / 2, Rotation2d.ZERO),
-                tag(1, VisionConstants.ambiguityThreshold + 0.1)));
+            new Pose2d(L / 2, W / 2, Rotation2d.ZERO),
+            1.5,
+            new int[] {1},
+            VisionConstants.ambiguityThreshold + 0.1,
+            2,
+            false);
 
     assertNotNull(est);
     assertFalse(est.isValid());
   }
 
   @Test
-  void noTagsOrUnknownIdsGiveNoEstimate() {
-    assertNull(_camera.toEstimate(new PoseEstimate()));
-
-    // tagCount says 2 but the per-tag array didn't parse
-    var mismatched = new PoseEstimate(Pose2d.ZERO, 1, 20, 2, 0, 2, 0, new RawFiducial[0], false);
-    assertNull(_camera.toEstimate(mismatched));
+  void noTagsGiveNoEstimate() {
+    assertNull(_camera.toEstimate(Pose2d.ZERO, 1.5, new int[0], -1, 0, false));
   }
 
   @Test

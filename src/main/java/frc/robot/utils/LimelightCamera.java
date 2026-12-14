@@ -1,8 +1,13 @@
 package frc.robot.utils;
 
+import static com.limelightvision.PoseEstimateConfig.*;
+
+import com.limelightvision.FiducialTarget;
+import com.limelightvision.Limelight;
+import com.limelightvision.LimelightResults;
+import com.limelightvision.PoseEstimate;
+import com.limelightvision.PoseEstimateType;
 import dev.doglog.DogLog;
-import frc.lib.LimelightHelpers;
-import frc.lib.LimelightHelpers.PoseEstimate;
 import frc.lib.fault.FaultLogger;
 import frc.lib.fault.FaultsTable.FaultType;
 import frc.robot.utils.VisionPoseEstimator.VisionPoseEstimate;
@@ -17,14 +22,15 @@ import org.wpilib.system.Timer;
 import org.wpilib.tunable.TunableBoolean;
 
 /**
- * Pose estimation from one Limelight. Produces the same {@link VisionPoseEstimate}s as {@link
- * VisionPoseEstimator}, judged by the same filter, so Swerve treats both camera kinds alike.
+ * Pose estimation from one Limelight, through the LimelightLib 2 vendordep. Produces the same
+ * {@link VisionPoseEstimate}s as {@link VisionPoseEstimator}, judged by the same filter, so Swerve
+ * treats both camera kinds alike.
  *
  * <p>With 2+ tags it uses MegaTag1, which solves heading on its own. Otherwise it uses MegaTag2,
  * whose heading is the gyro heading we send it, so its theta std dev is always ignored. Swerve's
  * heading gate then only has to check for 2+ tags.
  */
-public class LimelightCamera {
+public class LimelightCamera implements AutoCloseable {
   /** Constants for one Limelight. Its pose on the robot is set in the Limelight web UI. */
   public record LimelightCameraConstants(
       /** The Limelight's NT name, e.g. "limelight-front". */
@@ -39,29 +45,32 @@ public class LimelightCamera {
       /** Maximum allowed distance for multi-tag estimates. */
       double multiTagMaxDistance) {}
 
-  // a Limelight bumps its heartbeat every frame; no bump for this long counts as unplugged
-  private static final double heartbeatTimeout = 0.5;
+  // frames the camera couldn't produce a usable pose for; quality checks (ambiguity, distance,
+  // bounds) are left to our own filter, as for PhotonVision
+  private static final int BROKEN_FRAME =
+      REJECT_DECODE_ERROR
+          | REJECT_NONFINITE
+          | REJECT_NO_TIMESTAMP
+          | REJECT_MISSING_POSE
+          | REJECT_BAD_METADATA
+          | REJECT_NO_FIELDED_TAGS
+          | REJECT_STALE;
 
   public final String name;
 
   private final LimelightCameraConstants _constants;
   private final Field _field;
-  // where the field's origin sits in the blue-wall frame Limelight reports in
+  // where the field's origin sits in the blue-wall frame the Limelight reports in
   private final Pose2d _origin;
+
+  private final Limelight _limelight;
 
   private final TunableBoolean _hdr;
   private int _requestedPipeline = -1;
 
   private final List<VisionPoseEstimate> _newEstimates = new ArrayList<>();
 
-  // LimelightHelpers returns the latest frame, which may be one already read
-  private double _lastTimestamp = -1;
   private double _lastValidTimestamp = -1;
-
-  // NaN until the first read, so a Limelight that never publishes never counts as connected
-  private double _lastHeartbeat = Double.NaN;
-  private double _lastHeartbeatChange = Double.NEGATIVE_INFINITY;
-  private boolean _connected = false;
 
   public LimelightCamera(LimelightCameraConstants constants, Field field) {
     name = constants.name();
@@ -69,10 +78,12 @@ public class LimelightCamera {
     _field = field;
     _origin = field.getOrigin().toPose2d();
 
+    _limelight = new Limelight(name);
+
     _hdr = DogLog.tunable("Vision/" + name + "/HDR", false);
 
     FaultLogger.register(
-        () -> !_connected, "Limelight " + name + "- Disconnected.", FaultType.ERROR);
+        () -> !_limelight.isConnected(), "Limelight " + name + "- Disconnected.", FaultType.ERROR);
   }
 
   /** The new estimates since the last {@link #update} call. */
@@ -81,9 +92,9 @@ public class LimelightCamera {
   }
 
   /**
-   * Reads the latest frame.
+   * Reads every frame since the last call.
    *
-   * @param heading The robot's current heading (robot frame), for MegaTag2.
+   * @param heading The robot's current heading (field frame), for MegaTag2.
    * @param yawRate The robot's yaw rate in radians per second, for MegaTag2.
    */
   public void update(Rotation2d heading, double yawRate) {
@@ -91,71 +102,93 @@ public class LimelightCamera {
 
     double now = Timer.getMonotonicTimestamp();
 
-    double heartbeat = LimelightHelpers.getHeartbeat(name);
-    // the first read only seeds: an unplugged camera reads 0 forever, which isn't a heartbeat
-    if (!Double.isNaN(_lastHeartbeat) && heartbeat != _lastHeartbeat) _lastHeartbeatChange = now;
-    _lastHeartbeat = heartbeat;
-    _connected = now - _lastHeartbeatChange < heartbeatTimeout;
-    DogLog.log("Is " + name + " Connected", _connected);
+    DogLog.log("Is " + name + " Connected", _limelight.isConnected());
 
     int pipeline = VisionPoseEstimator.hdrPipelineRequest(_hdr.get(), now, _requestedPipeline);
     if (pipeline != -1) {
-      LimelightHelpers.setPipelineIndex(name, pipeline);
+      _limelight.setPipelineIndex(pipeline);
       _requestedPipeline = pipeline;
     }
     DogLog.log("Vision/" + name + "/Requested Pipeline", _requestedPipeline);
-    DogLog.log(
-        "Vision/" + name + "/Actual Pipeline", LimelightHelpers.getCurrentPipelineIndex(name));
+    DogLog.log("Vision/" + name + "/Actual Pipeline", _limelight.getCurrentPipelineIndex());
 
-    // MegaTag2 wants yaw in Limelight's blue-wall frame, in degrees; ours is relative to the
-    // field's (Center/Red) origin, so add the origin's rotation back
+    // MegaTag2 wants yaw in the blue-wall frame, in degrees; ours is relative to the field's
+    // (Center/Red) origin, so add the origin's rotation back
     var blueYaw = heading.plus(_origin.getRotation());
-    LimelightHelpers.SetRobotOrientation(
-        name, blueYaw.getDegrees(), Math.toDegrees(yawRate), 0, 0, 0, 0);
+    _limelight.setRobotOrientation(blueYaw.getDegrees(), Math.toDegrees(yawRate), 0, 0, 0, 0, true);
 
-    var estimate = toEstimate(LimelightHelpers.getBotPoseEstimate_wpiBlue(name));
-    if (estimate == null || estimate.detectedTags().length < 2) {
-      estimate = toEstimate(LimelightHelpers.getBotPoseEstimate_wpiBlue_MegaTag2(name));
+    for (LimelightResults frame : _limelight.readResultsQueue()) {
+      var mt1 = _limelight.getPoseEstimate(PoseEstimateType.MT1_WPIBLUE, frame);
+      var est =
+          mt1.fieldedTagCount >= 2
+              ? mt1
+              : _limelight.getPoseEstimate(PoseEstimateType.MT2_WPIBLUE, frame);
+
+      var estimate = toEstimate(est);
+      if (estimate == null) continue;
+
+      _newEstimates.add(estimate);
+
+      // the estimate is stamped in the NT timebase and Swerve treats it as HAL monotonic time; on
+      // hardware this should read small and positive (about the camera latency)
+      DogLog.log("Vision/" + name + "/Estimate Age (s)", now - estimate.timestamp());
+      DogLog.log("Vision/" + name + "/Estimate/Pose", estimate.pose());
+      DogLog.log("Vision/" + name + "/Estimate/Detected Tags", estimate.detectedTags());
+      DogLog.log("Vision/" + name + "/Estimate/Std Devs", estimate.stdDevs());
+      DogLog.log("Vision/" + name + "/Estimate/Is Valid", estimate.isValid());
+
+      _lastValidTimestamp =
+          VisionPoseEstimator.logValidPoseInterval(name, estimate, _lastValidTimestamp);
     }
-    if (estimate == null || estimate.timestamp() <= _lastTimestamp) return;
-
-    _lastTimestamp = estimate.timestamp();
-    _newEstimates.add(estimate);
-
-    // LimelightHelpers stamps frames in NT server time and Swerve treats them as HAL monotonic
-    // time; on hardware this should read small and positive (about the camera latency)
-    DogLog.log("Vision/" + name + "/Estimate Age (s)", now - estimate.timestamp());
-    DogLog.log("Vision/" + name + "/Estimate/Pose", estimate.pose());
-    DogLog.log("Vision/" + name + "/Estimate/Detected Tags", estimate.detectedTags());
-    DogLog.log("Vision/" + name + "/Estimate/Std Devs", estimate.stdDevs());
-    DogLog.log("Vision/" + name + "/Estimate/Is Valid", estimate.isValid());
-
-    _lastValidTimestamp =
-        VisionPoseEstimator.logValidPoseInterval(name, estimate, _lastValidTimestamp);
   }
 
-  // converts a blue-frame Limelight estimate into ours; null when it saw no usable tags
-  VisionPoseEstimate toEstimate(PoseEstimate est) {
-    // rawFiducials is empty when its array didn't match tagCount, so tag ids would be unknown
-    if (est == null || est.tagCount == 0 || est.rawFiducials.length != est.tagCount) return null;
+  // our estimate from a LimelightLib one; null when the frame was broken or saw no fielded tags
+  private VisionPoseEstimate toEstimate(PoseEstimate est) {
+    if ((est.rejectionFlags & BROKEN_FRAME) != 0) return null;
 
-    // botpose_wpiblue is in the blue-wall frame; express it relative to the field's origin
-    var pose = new Pose3d(est.pose.relativeTo(_origin));
-    int[] tags = Arrays.stream(est.rawFiducials).mapToInt(f -> f.id).toArray();
-    double ambiguity = est.tagCount == 1 ? est.rawFiducials[0].ambiguity : -1;
+    FiducialTarget[] tags = est.getFieldedFiducials();
+    return toEstimate(
+        est.pose,
+        est.timestampSeconds,
+        Arrays.stream(tags).mapToInt(t -> t.fiducialId).toArray(),
+        tags.length == 1 ? tags[0].ambiguity : -1,
+        est.avgTagDistanceMeters,
+        est.isMT2());
+  }
+
+  /**
+   * Builds our estimate from a blue-wall-frame pose. Null when no tags were used.
+   *
+   * @param megaTag2 MegaTag2's heading is the gyro heading we sent it, so it's always ignored.
+   */
+  VisionPoseEstimate toEstimate(
+      Pose2d bluePose,
+      double timestamp,
+      int[] tagIds,
+      double ambiguity,
+      double avgTagDistance,
+      boolean megaTag2) {
+    if (tagIds.length == 0) return null;
+
+    // the Limelight reports in the blue-wall frame; express it relative to the field's origin
+    var pose = new Pose3d(bluePose.relativeTo(_origin));
 
     return VisionPoseEstimator.buildEstimate(
         pose,
         pose,
-        est.timestampSeconds,
+        timestamp,
         ambiguity,
-        tags,
-        est.avgTagDist,
+        tagIds,
+        avgTagDistance,
         _field,
         _constants.singleTagMaxDistance(),
         _constants.multiTagMaxDistance(),
         _constants.cameraStdDevsScaler(),
-        // MegaTag2's heading is the gyro heading we sent it, whatever its tag count
-        est.isMegaTag2);
+        megaTag2);
+  }
+
+  @Override
+  public void close() {
+    _limelight.close();
   }
 }

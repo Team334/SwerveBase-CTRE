@@ -91,13 +91,25 @@ camera's `ignoreThetaEstimate` still forces its heading off entirely.
 ## Limelights
 
 Optional: list them in `VisionConstants.limelights` (empty = none, and nothing runs). Each one is a
-`LimelightCamera` that reads `LimelightHelpers` (`frc.lib`, ported to `org.wpilib`, with the JSON
-results removed because Jackson isn't on the 2027 classpath). Set the camera's pose in the Limelight
-web UI. An unplugged one reports a FaultLogger error. With 2+ tags it uses MegaTag1 (solves
-heading); otherwise MegaTag2 (heading always ignored), which gets our heading every loop. The
-Limelight works in the blue-wall frame, so `LimelightCamera` converts with the field's origin:
-poses come back with `relativeTo(origin)` and the heading goes out plus the origin's rotation. Its
-estimates go through the same filter and the same heading rule as the PhotonVision ones.
+`LimelightCamera` that talks to the camera through the **LimelightLib 2** vendordep
+(`vendordeps/LimelightLib-alpha7.json`, package `com.limelightvision`, class `Limelight`;
+[docs](https://docs.limelightvision.io/docs/docs-limelight/apis/limelight-lib)). Set the camera's
+pose in the Limelight web UI.
+
+- Every loop it reads **every frame** since the last loop (`readResultsQueue()`), not just the
+  newest, so no frame is dropped or counted twice.
+- Per frame: MegaTag1 (`PoseEstimateType.MT1_WPIBLUE`, solves heading) with 2+ fielded tags,
+  otherwise MegaTag2 (`MT2_WPIBLUE`, heading always ignored), which gets our heading every loop
+  through `setRobotOrientation(...)`.
+- Frames LimelightLib flags as broken (stale, missing pose, decode error, no timestamp) are
+  skipped. Quality checks (ambiguity, distance, field bounds) are left to our own filter, so
+  Limelight and PhotonVision estimates are judged the same way.
+- An unplugged camera (`isConnected()` false) reports a FaultLogger error.
+
+The Limelight works in the blue-wall frame, so `LimelightCamera` converts with the field's origin:
+poses come back with `relativeTo(origin)` and the heading goes out plus the origin's rotation.
+(LimelightLib also offers `MT1_CENTERED`/`MT2_CENTERED`, a field-center frame, but its docs don't
+say which way +X points, so the code sticks to the blue-wall output it can convert exactly.)
 
 ## HDR (sun vs shade)
 
