@@ -88,7 +88,6 @@ public class RobotTest {
             Map.entry("Comp Drive", RobotMode.TELEOPERATED),
             Map.entry("Testing Drive", RobotMode.TELEOPERATED),
             Map.entry("Example", RobotMode.AUTONOMOUS),
-            Map.entry("trenchNeutralBump", RobotMode.AUTONOMOUS),
             Map.entry("Self Check", RobotMode.UTILITY),
             Map.entry("Clear Faults", RobotMode.UTILITY),
             Map.entry("Reset Pose", RobotMode.UTILITY),

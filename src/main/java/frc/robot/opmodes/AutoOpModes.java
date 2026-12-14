@@ -13,11 +13,4 @@ public final class AutoOpModes {
       super(r.autos().example());
     }
   }
-
-  @Autonomous(name = "trenchNeutralBump")
-  public static class TrenchNeutralBump extends CommandOpMode {
-    public TrenchNeutralBump(Robot r) {
-      super(r.autos().trenchNeutralBump());
-    }
-  }
 }

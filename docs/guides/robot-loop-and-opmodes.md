@@ -18,7 +18,6 @@ This project's OpModes (`frc.robot.opmodes`):
 | Teleop | Comp Drive | full driver speeds (`SwerveConstants.comp*Velocity`); bindings and the default drive command do the rest |
 | Teleop | Testing Drive | the same, at the safer `SwerveConstants.testing*Velocity` caps for the pit and practice |
 | Autonomous | Example | `Autos.example()` (a Choreo path) |
-| Autonomous | trenchNeutralBump | `Autos.trenchNeutralBump()` (a Choreo path) |
 | Utility | Self Check | `Swerve.fullSelfCheck()` |
 | Utility | Clear Faults | `FaultLogger.clear()` |
 | Utility | Reset Pose | resets odometry to the blue corner, facing red |
