@@ -102,8 +102,8 @@
     "semantic_hash": "f64a2166fd30fc05b9cec73450e036c7"
   },
   "src/main/java/frc/robot/Constants.java": {
-    "mtime": 1797193764.903975,
-    "seen": 1797194032.6071193,
+    "mtime": 1797210252.229133,
+    "seen": 1797210355.5885394,
     "ast_hash": "bf34c95cb16e9976dcd9068b66bda59d",
     "semantic_hash": "bf34c95cb16e9976dcd9068b66bda59d"
   },
@@ -120,10 +120,10 @@
     "semantic_hash": "ac3e320c6e5df071b87672e2c8e66c15"
   },
   "src/main/java/frc/robot/commands/Autos.java": {
-    "mtime": 1797193884.9505596,
-    "seen": 1797194032.607129,
-    "ast_hash": "27f26bec9a5e26c9103e6159cd3bc918",
-    "semantic_hash": ""
+    "mtime": 1797195907.6063225,
+    "seen": 1797211506.7068765,
+    "ast_hash": "06ecd0c9bacb29fc3259ad40353637c0",
+    "semantic_hash": "06ecd0c9bacb29fc3259ad40353637c0"
   },
   "src/main/java/frc/robot/commands/Superstructure.java": {
     "mtime": 1796007351.2724936,
@@ -156,16 +156,16 @@
     "semantic_hash": "f9a835f8b110062aac9ae8a6f8c0fbde"
   },
   "src/test/java/frc/robot/RobotTest.java": {
-    "mtime": 1797192784.2088435,
-    "seen": 1797194032.6071827,
-    "ast_hash": "4ef01a36706594d6e50ef791a3cf1050",
-    "semantic_hash": ""
+    "mtime": 1797210252.5364232,
+    "seen": 1797211506.7068996,
+    "ast_hash": "a237f133082efe94e78f8012c137305e",
+    "semantic_hash": "a237f133082efe94e78f8012c137305e"
   },
   "src/test/java/frc/robot/VisionPoseEstimatorTest.java": {
     "mtime": 1797193885.4662282,
-    "seen": 1797194032.6071858,
+    "seen": 1797211506.706901,
     "ast_hash": "053fb82969ab2b825359a466e39bab20",
-    "semantic_hash": ""
+    "semantic_hash": "053fb82969ab2b825359a466e39bab20"
   },
   "vendordeps/DogLog.json": {
     "mtime": 1797186946.6849377,
@@ -204,10 +204,10 @@
     "semantic_hash": "283bd79e12ff935061bf4e4be760f661"
   },
   "src/main/java/frc/robot/opmodes/AutoOpModes.java": {
-    "mtime": 1797192783.8914053,
-    "seen": 1797194032.6071415,
-    "ast_hash": "7c9a29ba0b7d89d1af208eded11749e3",
-    "semantic_hash": ""
+    "mtime": 1797200490.4620633,
+    "seen": 1797211506.7068827,
+    "ast_hash": "92cdea847389d941a650c614400f3c74",
+    "semantic_hash": "92cdea847389d941a650c614400f3c74"
   },
   "src/main/java/frc/robot/opmodes/CommandOpMode.java": {
     "mtime": 1796007351.623626,
@@ -217,9 +217,9 @@
   },
   "src/main/java/frc/robot/opmodes/UtilityOpModes.java": {
     "mtime": 1797193885.2188535,
-    "seen": 1797194032.6071582,
+    "seen": 1797211506.706889,
     "ast_hash": "81b69455a63ea547b65a88dccfb5b746",
-    "semantic_hash": ""
+    "semantic_hash": "81b69455a63ea547b65a88dccfb5b746"
   },
   "src/test/java/frc/lib/FaultLoggerTest.java": {
     "mtime": 1796007351.871939,
@@ -229,9 +229,9 @@
   },
   "src/test/java/frc/robot/AutosTest.java": {
     "mtime": 1797193874.6064665,
-    "seen": 1797194032.60718,
+    "seen": 1797211506.7068985,
     "ast_hash": "e044056c837a71fd04df3e13e909e7d3",
-    "semantic_hash": ""
+    "semantic_hash": "e044056c837a71fd04df3e13e909e7d3"
   },
   "src/test/java/frc/robot/opmodes/CommandOpModeTest.java": {
     "mtime": 1796007351.902642,
@@ -306,10 +306,10 @@
     "semantic_hash": "59f0cb5fb9f7fec00c326fcaba2b4c9d"
   },
   "src/main/java/frc/robot/mechanisms/Swerve.java": {
-    "mtime": 1797193885.1655056,
-    "seen": 1797194032.6071374,
-    "ast_hash": "84d62b58412a4fe795e5ad438ab015a4",
-    "semantic_hash": ""
+    "mtime": 1797210252.3988147,
+    "seen": 1797211506.706881,
+    "ast_hash": "0669a7e807031e93b5d76519868d64c5",
+    "semantic_hash": "0669a7e807031e93b5d76519868d64c5"
   },
   "src/test/java/frc/lib/AdvancedMechanismTest.java": {
     "mtime": 1796007351.8356717,
@@ -319,9 +319,9 @@
   },
   "docs/guides/autos-choreo.md": {
     "mtime": 1797193949.9237313,
-    "seen": 1797194032.6072526,
+    "seen": 1797211506.7069197,
     "ast_hash": "68eb6d24d8ba515db682d92df8ca42c9",
-    "semantic_hash": ""
+    "semantic_hash": "68eb6d24d8ba515db682d92df8ca42c9"
   },
   "docs/guides/commands-v3.md": {
     "mtime": 1797134084.0713484,
@@ -330,22 +330,22 @@
     "semantic_hash": "28d5eb84e7b40d288dbcb279636bca72"
   },
   "docs/guides/overview.md": {
-    "mtime": 1797194007.9496891,
-    "seen": 1797194032.6072583,
-    "ast_hash": "47ea964573510644dcd7d9d63b4535b4",
-    "semantic_hash": ""
+    "mtime": 1797210327.815723,
+    "seen": 1797211506.706921,
+    "ast_hash": "e2bfd4f2202b8e19735c871c48c02db8",
+    "semantic_hash": "e2bfd4f2202b8e19735c871c48c02db8"
   },
   "docs/guides/robot-loop-and-opmodes.md": {
-    "mtime": 1797194007.9529116,
-    "seen": 1797194032.607261,
-    "ast_hash": "35efe38b5fbe696631afc86323046077",
-    "semantic_hash": ""
+    "mtime": 1797210252.7136037,
+    "seen": 1797211506.7069225,
+    "ast_hash": "5ead3fc443e724f82c36d2e3c0714930",
+    "semantic_hash": "5ead3fc443e724f82c36d2e3c0714930"
   },
   "docs/guides/vision-photonvision.md": {
-    "mtime": 1797193971.124045,
-    "seen": 1797194032.6072636,
-    "ast_hash": "741f57a976c2dcec9d83bfbd8363d215",
-    "semantic_hash": ""
+    "mtime": 1797210286.5750895,
+    "seen": 1797211506.7069237,
+    "ast_hash": "c0491394e9dce106b5b894e93adc037a",
+    "semantic_hash": "c0491394e9dce106b5b894e93adc037a"
   },
   "docs/tuning/mechanisms.md": {
     "mtime": 1797186939.5546575,
@@ -361,15 +361,9 @@
   },
   "src/main/java/frc/robot/opmodes/SysIdOpModes.java": {
     "mtime": 1797192783.9303608,
-    "seen": 1797194032.6071503,
+    "seen": 1797211506.706886,
     "ast_hash": "7d1c7ab050a186cfcd0fb240cf40f908",
-    "semantic_hash": ""
-  },
-  "src/main/java/frc/lib/LimelightHelpers.java": {
-    "mtime": 1797186946.6810708,
-    "seen": 1797192266.2110891,
-    "ast_hash": "0c827453dc3eb95d48bfda02e4f421de",
-    "semantic_hash": "0c827453dc3eb95d48bfda02e4f421de"
+    "semantic_hash": "7d1c7ab050a186cfcd0fb240cf40f908"
   },
   "src/main/java/frc/robot/opmodes/TeleopOpModes.java": {
     "mtime": 1797133957.5304632,
@@ -378,10 +372,10 @@
     "semantic_hash": "c7325c0c04064216ff0ce788cfaffc4f"
   },
   "src/main/java/frc/robot/utils/LimelightCamera.java": {
-    "mtime": 1797193885.2900548,
-    "seen": 1797194032.6071644,
-    "ast_hash": "35ba47fb89b1935d20ecad4125a73250",
-    "semantic_hash": ""
+    "mtime": 1797210252.4757402,
+    "seen": 1797211506.7068915,
+    "ast_hash": "519c25327b79210b41e6d377fdfa34bc",
+    "semantic_hash": "519c25327b79210b41e6d377fdfa34bc"
   },
   "src/test/java/frc/robot/mechanisms/SwerveHeadingGateTest.java": {
     "mtime": 1797133957.5667386,
@@ -390,16 +384,16 @@
     "semantic_hash": "0e0ebea03c52922e325bc56a0aa1218d"
   },
   "src/test/java/frc/robot/utils/LimelightCameraTest.java": {
-    "mtime": 1797193764.9208636,
-    "seen": 1797194032.607197,
-    "ast_hash": "746a554960bc2274d6ae7d78df1ce580",
-    "semantic_hash": "746a554960bc2274d6ae7d78df1ce580"
+    "mtime": 1797210252.548994,
+    "seen": 1797211506.7069054,
+    "ast_hash": "04a5964753aaefa2c9edc90a4bae69a0",
+    "semantic_hash": "04a5964753aaefa2c9edc90a4bae69a0"
   },
   "docs/superpowers/specs/2026-12-12-swerve-notes-design.md": {
-    "mtime": 1797186939.5536482,
-    "seen": 1797192266.2112143,
-    "ast_hash": "b703722b15cb26ff53fa408741576384",
-    "semantic_hash": "b703722b15cb26ff53fa408741576384"
+    "mtime": 1797210327.822207,
+    "seen": 1797211506.7069304,
+    "ast_hash": "0ed909b231d06bd38c587486d79a10c7",
+    "semantic_hash": "0ed909b231d06bd38c587486d79a10c7"
   },
   ".github/workflows/docs.yml": {
     "mtime": 1797186939.5278573,
@@ -409,9 +403,9 @@
   },
   "docs/ctre/phoenix6.md": {
     "mtime": 1797192376.6417341,
-    "seen": 1797194032.6072412,
+    "seen": 1797211506.706918,
     "ast_hash": "c3d1f2f740dd9d7812ecf458d8c2d43d",
-    "semantic_hash": ""
+    "semantic_hash": "c3d1f2f740dd9d7812ecf458d8c2d43d"
   },
   "docs/ctre/tuner-x.md": {
     "mtime": 1797186939.5387647,
@@ -432,10 +426,10 @@
     "semantic_hash": "51bce23c5a237d9a0685399a701acb86"
   },
   "docs/index.md": {
-    "mtime": 1797192784.8129277,
-    "seen": 1797194032.607267,
-    "ast_hash": "a81a19bcd8ba51e0ddc2ba8813c2c894",
-    "semantic_hash": ""
+    "mtime": 1797210327.8197103,
+    "seen": 1797211506.7069254,
+    "ast_hash": "71181c630a12ebff3290ddb0d64eae37",
+    "semantic_hash": "71181c630a12ebff3290ddb0d64eae37"
   },
   "docs/java/basics.md": {
     "mtime": 1797186939.547997,
@@ -457,9 +451,9 @@
   },
   "docs/logging-and-debugging.md": {
     "mtime": 1797193764.8949528,
-    "seen": 1797194032.607279,
+    "seen": 1797211506.7069275,
     "ast_hash": "b1fb68c2af399b8c62c5fe24d7e015bc",
-    "semantic_hash": ""
+    "semantic_hash": "b1fb68c2af399b8c62c5fe24d7e015bc"
   },
   "docs/start/building-these-docs.md": {
     "mtime": 1797186939.5516415,
@@ -469,9 +463,9 @@
   },
   "docs/start/setup.md": {
     "mtime": 1797194007.9615915,
-    "seen": 1797194032.607286,
+    "seen": 1797211506.7069292,
     "ast_hash": "4cf3cc149c6828ac9db2a350f40b80b3",
-    "semantic_hash": ""
+    "semantic_hash": "4cf3cc149c6828ac9db2a350f40b80b3"
   },
   "docs/systemcore/overview.md": {
     "mtime": 1797186939.5536482,
@@ -481,26 +475,32 @@
   },
   "docs/systemcore/wpilib-2027.md": {
     "mtime": 1797194007.9658265,
-    "seen": 1797194032.6073015,
+    "seen": 1797211506.706932,
     "ast_hash": "89a67775af75dfaff8a2dc7189eb108d",
-    "semantic_hash": ""
+    "semantic_hash": "89a67775af75dfaff8a2dc7189eb108d"
   },
   "docs/vendordeps.md": {
-    "mtime": 1797192784.8288941,
-    "seen": 1797194032.6073103,
-    "ast_hash": "f92682678187bd1e0b381b028c0775ba",
-    "semantic_hash": ""
+    "mtime": 1797210327.8242671,
+    "seen": 1797211506.7069333,
+    "ast_hash": "843358b24dc54b8e03ce5268ec9869ed",
+    "semantic_hash": "843358b24dc54b8e03ce5268ec9869ed"
   },
   "docs/vision/apriltags.md": {
-    "mtime": 1797194000.455497,
-    "seen": 1797194032.607313,
-    "ast_hash": "4a9ddf266fd4aa925f70d25e95637055",
-    "semantic_hash": ""
+    "mtime": 1797210327.825766,
+    "seen": 1797211506.7069345,
+    "ast_hash": "2cb8e560f88d1ca4585924216b38a128",
+    "semantic_hash": "2cb8e560f88d1ca4585924216b38a128"
   },
   "requirements-docs.txt": {
     "mtime": 1797186939.5780077,
     "seen": 1797192266.2112248,
     "ast_hash": "26193e8a3f303adc922efd0e13953633",
     "semantic_hash": "26193e8a3f303adc922efd0e13953633"
+  },
+  "vendordeps/LimelightLib-alpha7.json": {
+    "mtime": 1797199609.0880215,
+    "seen": 1797211506.7069137,
+    "ast_hash": "6453fc7a6cd7971b9cb32f8446526da6",
+    "semantic_hash": "6453fc7a6cd7971b9cb32f8446526da6"
   }
 }

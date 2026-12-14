@@ -189,3 +189,15 @@ compile_commands.json
 # Zensical docs build output and local venv
 site/
 .venv/
+
+# graphify: dated backups and files from a run in progress
+graphify-out/20*/
+graphify-out/.graphify_ast.json
+graphify-out/.graphify_chunk_*.json
+graphify-out/.graphify_detect.json
+graphify-out/.graphify_incremental.json
+graphify-out/.graphify_semantic.json
+graphify-out/.graphify_extract.json
+graphify-out/.graphify_old.json
+graphify-out/.graphify_uncached.txt
+graphify-out/cache/.gfy-*
