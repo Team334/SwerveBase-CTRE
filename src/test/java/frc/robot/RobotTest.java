@@ -93,7 +93,7 @@ public class RobotTest {
             Map.entry("Reset Pose", RobotMode.UTILITY),
             Map.entry("Wheel Radius Characterization", RobotMode.UTILITY),
             Map.entry("Calculate Chassis MOI", RobotMode.UTILITY),
-            Map.entry("Calculate Motor Max Velocity/Torque", RobotMode.UTILITY),
+            Map.entry("Calc Motor Max Velocity/Torque", RobotMode.UTILITY),
             Map.entry("Steer Forward Quasistatic", RobotMode.UTILITY),
             Map.entry("Steer Reverse Quasistatic", RobotMode.UTILITY),
             Map.entry("Steer Forward Dynamic", RobotMode.UTILITY),
