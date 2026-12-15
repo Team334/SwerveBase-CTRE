@@ -8,7 +8,7 @@ repo_url = "https://github.com/Team334/SwerveBase-CTRE"
 repo_name = "Team334/SwerveBase-CTRE"
 docs_dir = "docs"
 site_dir = "site"
-extra_css = ["assets/team334.css"]
+extra_css = ["assets/css/team334.css"]
 # design specs and plans are working records for agents, not reading material
 exclude_docs = """
 superpowers/
@@ -61,6 +61,7 @@ nav = [
 language = "en"
 logo = "assets/brand/team334-mark.png"
 favicon = "assets/brand/team334-mark.png"
+custom_dir = "overrides"
 features = [
   "content.code.annotate",
   "content.code.copy",
