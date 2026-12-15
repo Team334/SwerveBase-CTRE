@@ -1,8 +1,24 @@
+---
+title: Home
+---
+
+<div class="team334-hero" markdown="block">
+
+<div class="team334-hero__logo" markdown="block">
+![TechKnights Team 334](assets/brand/team334-wordmark.png)
+</div>
+
 # Team 334 Robotics Docs
 
-Everything you need to write and tune robot code for the 2027 control system, from your first line
-of Java to tuning a swerve drive. Every page teaches through this repo, the **SwerveBase-CTRE**
-2027 base, so the code you read here is the code you'll run.
+Learn to program Team 334’s swerve base, from your first line of Java to tuning the drivetrain
+and running an autonomous routine on the 2027 control system.
+
+<div class="team334-hero__actions" markdown="block">
+[Set up your computer](start/setup.md){ .md-button .md-button--primary }
+[Explore the codebase](guides/overview.md){ .md-button }
+</div>
+
+</div>
 
 !!! warning "2027 software is pre-release"
     SystemCore, WPILib 2027, Commands v3 and the 2027 vendor libraries are alpha and beta releases.
@@ -12,19 +28,33 @@ of Java to tuning a swerve drive. Every page teaches through this repo, the **Sw
 
 ## Where to start
 
-**Never programmed before?** Go in order:
+<div class="team334-paths" markdown="block">
+
+<div markdown="block">
+
+### New to robot programming
 
 1. [Set up your computer](start/setup.md)
-2. [Java basics](java/basics.md), then [classes and objects](java/classes-and-objects.md), then
+2. [Java basics](java/basics.md), then [classes and objects](java/classes-and-objects.md) and
    [lambdas and generics](java/lambdas-and-generics.md)
 3. [Git basics](git/basics.md) and [how the team uses git](git/team-workflow.md)
 4. [SystemCore](systemcore/overview.md) and the [robot loop and OpModes](guides/robot-loop-and-opmodes.md)
 5. [Commands v3](guides/commands-v3.md)
 6. [This codebase](guides/overview.md)
 
-**Coming from 2026 or earlier?** Read [what changed in WPILib 2027](systemcore/wpilib-2027.md),
-then [Commands v3](guides/commands-v3.md) (v2 habits break here), then
-[this codebase](guides/overview.md).
+</div>
+
+<div markdown="block">
+
+### Coming from WPILib 2026 or earlier
+
+1. [What changed in WPILib 2027](systemcore/wpilib-2027.md)
+2. [Commands v3](guides/commands-v3.md)
+3. [This codebase](guides/overview.md)
+
+</div>
+
+</div>
 
 **Working on a specific part of the robot?**
 

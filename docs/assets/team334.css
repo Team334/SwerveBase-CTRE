@@ -1,0 +1,119 @@
+/* Team colors sampled from the official TechKnights wordmark. */
+[data-md-color-scheme="default"] {
+  --md-primary-fg-color: #085697;
+  --md-typeset-a-color: #085697;
+  --md-accent-fg-color: #004477;
+  --team334-card-bg: #f4f8fc;
+  --team334-card-border: #cbd9e7;
+}
+
+[data-md-color-scheme="slate"] {
+  --md-primary-fg-color: #80c4ff;
+  --md-typeset-a-color: #80c4ff;
+  --md-accent-fg-color: #b9e0ff;
+  --team334-card-bg: #192638;
+  --team334-card-border: #354b63;
+}
+
+.md-header__button.md-logo {
+  padding: 0.15rem;
+}
+
+.md-header__button.md-logo img {
+  width: 1.9rem;
+  height: 1.9rem;
+}
+
+/* The homepage wordmark sits on a navy field so its silver stays legible in both themes. */
+.md-typeset .team334-hero {
+  --md-primary-fg-color: #b9e0ff;
+  --md-primary-bg-color: #082449;
+  --md-accent-fg-color: #e0f2ff;
+  --md-accent-bg-color: #082449;
+
+  padding: clamp(1.25rem, 4vw, 2.6rem);
+  border: 1px solid #38618a;
+  border-radius: 0.85rem;
+  color: #dcf0ff;
+  background:
+    linear-gradient(rgb(154 204 246 / 9%) 1px, transparent 1px) 0 0 / 28px 28px,
+    linear-gradient(90deg, rgb(154 204 246 / 9%) 1px, transparent 1px) 0 0 / 28px 28px,
+    radial-gradient(ellipse at top right, #143f6d, transparent 70%),
+    #081f3b;
+}
+
+.md-typeset .team334-hero__logo p {
+  margin: 0;
+}
+
+.md-typeset .team334-hero__logo img {
+  display: block;
+  width: min(12rem, 66%);
+  height: auto;
+}
+
+.md-typeset .team334-hero h1 {
+  margin: 0.55em 0 0.26em;
+  color: #ffffff;
+  font-size: clamp(1.8rem, 4.4vw, 3.2rem);
+  font-weight: 800;
+  line-height: 1.06;
+  text-wrap: balance;
+}
+
+.md-typeset .team334-hero h1 + p {
+  max-width: 38rem;
+  margin: 0;
+  font-size: 0.86rem;
+}
+
+.md-typeset .team334-hero__actions p {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 1.2rem 0 0;
+}
+
+.md-typeset .team334-hero__actions .md-button {
+  padding: 0.5em 0.85em;
+  border-radius: 0.35rem;
+}
+
+.md-typeset .team334-hero__actions .md-button:not(.md-button--primary) {
+  border: 1px solid #80b1d9;
+  color: #e5f3ff;
+  background: transparent;
+}
+
+.md-typeset .team334-hero__actions .md-button:not(.md-button--primary):hover,
+.md-typeset .team334-hero__actions .md-button:not(.md-button--primary):focus-visible {
+  background: rgb(185 224 255 / 15%);
+}
+
+.md-typeset .team334-hero__actions .md-button:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 3px;
+}
+
+.md-typeset .team334-paths {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: 0.8rem;
+  margin-block: 0.9rem 1.1rem;
+}
+
+.md-typeset .team334-paths > div {
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--team334-card-border);
+  border-radius: 0.55rem;
+  background: var(--team334-card-bg);
+}
+
+.md-typeset .team334-paths h3 {
+  margin: 0;
+  font-weight: 700;
+}
+
+.md-typeset .team334-paths ol {
+  margin-block: 0.55rem 0;
+}
