@@ -35,6 +35,7 @@ nav = [
   ] },
   { "This codebase" = [
     "guides/overview.md",
+    "guides/mechanism-sim-and-leds.md",
   ] },
   { "CTRE Phoenix 6" = [
     "ctre/phoenix6.md",

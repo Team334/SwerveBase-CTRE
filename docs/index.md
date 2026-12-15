@@ -34,6 +34,7 @@ then [Commands v3](guides/commands-v3.md) (v2 habits break here), then
 | Add or update a library | [Vendordeps](vendordeps.md) |
 | Use AprilTags to find the robot's pose | [AprilTags and pose estimation](vision/apriltags.md), [Vision in this codebase](guides/vision-photonvision.md) |
 | Make an auto | [Autos with Choreo](guides/autos-choreo.md) |
+| Simulate a mechanism, drive LEDs | [Mechanism sim and LEDs](guides/mechanism-sim-and-leds.md) |
 | Figure out what the robot did | [Logging and debugging](logging-and-debugging.md) |
 | Tune gains | [Tuning mechanisms](tuning/mechanisms.md), [tuning swerve](tuning/swerve.md) |
 
