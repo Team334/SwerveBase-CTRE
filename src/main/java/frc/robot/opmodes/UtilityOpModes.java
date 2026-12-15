@@ -65,7 +65,7 @@ public final class UtilityOpModes {
   }
 
   // DS opmode names are capped at 32 characters
-  @Utility(name = "Calculate Motor Max Velocity/Torque")
+  @Utility(name = "Calc Motor Max Velocity/Torque")
   public static class calculateMotorMaxVelocityAndTorque extends CommandOpMode {
     public calculateMotorMaxVelocityAndTorque(Robot r) {
       super(r.swerve().calculateMotorMaxVelocityAndTorque());
