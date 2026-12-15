@@ -82,8 +82,8 @@ Vision always corrects x/y. It corrects **heading** only when both are true
   ambiguous solutions (the trig solve only picks which one to keep), and Limelight MegaTag2's
   heading is our own gyro fed back, so neither can be trusted to correct the gyro.
 - the robot is **disabled**, or **nearly still**: under `VisionConstants.headingMaxLinearVelocity`
-  and `headingMaxAngularVelocity`, checked on both raw and filtered speeds. A yaw-rate limit alone
-  would let full-speed straight driving through.
+  and `headingMaxAngularVelocity`, checked on both raw and filtered velocity. A yaw-rate limit alone
+  would let full-velocity straight driving through.
 
 Otherwise the theta std dev is set to `IGNORED_STD_DEV`, and the Pigeon alone sets heading. A
 camera's `ignoreThetaEstimate` still forces its heading off entirely.

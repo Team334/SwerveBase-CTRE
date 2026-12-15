@@ -19,7 +19,6 @@ import org.wpilib.math.geometry.Rotation3d;
 import org.wpilib.math.geometry.Transform3d;
 import org.wpilib.math.geometry.Translation2d;
 import org.wpilib.math.geometry.Translation3d;
-import org.wpilib.math.system.DCMotor;
 import org.wpilib.math.util.Units;
 import org.wpilib.units.AngleUnit;
 import org.wpilib.units.AngularVelocityUnit;
@@ -77,14 +76,6 @@ public final class Constants {
     public static final int ledCount = 60;
   }
 
-  public static class MotorConstants {
-    public static final DCMotor krakenX60 =
-        new DCMotor(12, 7.16, 374.4, 3, Units.rotationsPerMinuteToRadiansPerSecond(6065), 1);
-
-    public static final DCMotor krakenX44 =
-        new DCMotor(12, 4.11, 279.1, 3, Units.rotationsPerMinuteToRadiansPerSecond(7758), 1);
-  }
-
   public static class FieldConstants {
     /**
      * Field data with its origin at the field center, +X facing away from the red alliance wall.
@@ -128,7 +119,7 @@ public final class Constants {
     public static final double ambiguityThreshold = 0.2;
 
     // vision may correct heading only from a 2+ tag solve, and only while disabled or this still
-    // (both limits: a yaw-rate limit alone passes full-speed straight driving)
+    // (both limits: a yaw-rate limit alone passes max velocities straight driving)
     // TODO: tune on the real robot
     public static final LinearVelocity headingMaxLinearVelocity = MetersPerSecond.of(0.25);
     public static final AngularVelocity headingMaxAngularVelocity = RadiansPerSecond.of(0.25);
@@ -187,11 +178,11 @@ public final class Constants {
     public static final Current frontSlipCurrent =
         Amps.of(120); // TODO: tune front slip current, default is 120A
 
-    // full-stick driver speeds: Comp Drive teleop
+    // full-stick driver velocities: Comp Drive teleop
     public static final LinearVelocity compTranslationalVelocity = MetersPerSecond.of(4.5);
     public static final AngularVelocity compAngularVelocity = RadiansPerSecond.of(2 * Math.PI);
 
-    // full-stick driver speeds: Testing Drive teleop, safer for the pit and practice
+    // full-stick driver velocities: Testing Drive teleop, safer for the pit and practice
     public static final LinearVelocity testingTranslationalVelocity = MetersPerSecond.of(2.5);
     public static final AngularVelocity testingAngularVelocity = RadiansPerSecond.of(Math.PI);
 

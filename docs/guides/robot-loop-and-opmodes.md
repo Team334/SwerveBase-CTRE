@@ -15,7 +15,7 @@ This project's OpModes (`frc.robot.opmodes`):
 
 | Mode | Name | Runs |
 |---|---|---|
-| Teleop | Comp Drive | full driver speeds (`SwerveConstants.comp*Velocity`); bindings and the default drive command do the rest |
+| Teleop | Comp Drive | full driver velocity (`SwerveConstants.comp*Velocity`); bindings and the default drive command do the rest |
 | Teleop | Testing Drive | the same, at the safer `SwerveConstants.testing*Velocity` caps for the pit and practice |
 | Autonomous | Example | `Autos.example()` (a Choreo path) |
 | Utility | Self Check | `Swerve.fullSelfCheck()` |
@@ -23,10 +23,10 @@ This project's OpModes (`frc.robot.opmodes`):
 | Utility | Reset Pose | resets odometry to the blue corner, facing red |
 | Utility | Wheel Radius Characterization | see [Tuning swerve](../tuning/swerve.md) |
 | Utility | Calculate Chassis MOI | see [Tuning swerve](../tuning/swerve.md) |
-| Utility | Calculate Motor Max Speed/Torque | prints max speed and torque as an info alert |
+| Utility | Calculate Motor Max Velocity/Torque | prints max velocity and torque as an info alert |
 | Utility | Steer / Rotation + Forward/Reverse Quasistatic/Dynamic | one swerve SysId test each, group **Swerve SysId** (`SysIdOpModes`; Translation is commented out, see [Tuning swerve](../tuning/swerve.md)) |
 
-Each teleop sets its speed caps in `start()` (on Enable), not in its constructor (which runs when
+Each teleop sets its velocity caps in `start()` (on Enable), not in its constructor (which runs when
 it's picked on the DS). Until a teleop starts, the caps are the Testing ones.
 
 OpMode names must be 32 characters or fewer.

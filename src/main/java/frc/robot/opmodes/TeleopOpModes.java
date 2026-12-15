@@ -7,7 +7,7 @@ import org.wpilib.opmode.Teleop;
 
 /**
  * Driver control. Both drive with the swerve default command; they only differ in full-stick
- * speeds, which are set in start() because constructors run on DS selection, not on Enable.
+ * velocity, which are set in start() because constructors run on DS selection, not on Enable.
  */
 public final class TeleopOpModes {
   private TeleopOpModes() {}

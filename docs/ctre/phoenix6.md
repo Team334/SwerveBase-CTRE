@@ -115,7 +115,7 @@ returns `true` if the action failed. With a device missing, each call can block 
 front drive motor adds about 1 s to boot.
 
 The rule that follows: **apply configs at startup, never in a periodic loop.** A 100 ms wait inside
-a 20 ms robot loop causes loop overruns. (`calculateMotorMaxSpeedAndTorque` refreshes configs inside
+a 20 ms robot loop causes loop overruns. (`calculateMotorMaxVelocityAndTorque` refreshes configs inside
 a command, which is fine for a utility OpMode run on the bench.) Handle any `StatusCode` you get
 back, as `attempt` does, so a failed apply shows up on the dashboard instead of silently leaving
 old settings.
@@ -278,7 +278,7 @@ mechanism). `TunerConstants.createDrivetrain()` returns `new Swerve(...)`.
   uses this.
 - `Velocity`: a closed velocity loop on each drive motor using `driveGains`. With
   `ClosedLoopOutputType.TorqueCurrentFOC`, its output is amps. Autos, Drive To and `driveFacing()`
-  use this (`_fieldSpeedsRequest.withDriveRequestType(DriveRequestType.Velocity)`).
+  use this (`_fieldVelocitiesRequest.withDriveRequestType(DriveRequestType.Velocity)`).
 
 `SteerRequestType` (`MotionMagicExpo` or `Position`) does the same for the steer motors.
 

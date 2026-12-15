@@ -104,7 +104,7 @@ public class TunerConstants {
   // All swerve devices must share the same CAN bus
   public static final CANBus kCANBus = new CANBus("swerve");
 
-  // Theoretical free speed (m/s) at 12 V applied output;
+  // Theoretical free velocity (m/s) at 12 V applied output;
   // This needs to be tuned to your individual robot
   public static final LinearVelocity kSpeedAt12Volts = MetersPerSecond.of(5.12);
 

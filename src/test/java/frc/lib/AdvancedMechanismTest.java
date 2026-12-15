@@ -23,7 +23,7 @@ public class AdvancedMechanismTest {
       super(UnitTestingUtil.getNtInst());
     }
 
-    public double speed() {
+    public double velocity() {
       return 0;
     }
 
@@ -41,7 +41,7 @@ public class AdvancedMechanismTest {
             co.yield();
 
             // then check the mechanism
-            if (speed() < 2) addFault("TOO SLOW", FaultType.WARNING);
+            if (velocity() < 2) addFault("TOO SLOW", FaultType.WARNING);
           })
           .named("Test Self Check");
     }

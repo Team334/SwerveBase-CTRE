@@ -30,7 +30,6 @@ import frc.lib.mechanism.SelfChecked;
 import frc.lib.util.CTREUtil;
 import frc.robot.Constants;
 import frc.robot.Constants.FieldConstants;
-import frc.robot.Constants.MotorConstants;
 import frc.robot.Constants.SwerveConstants;
 import frc.robot.Constants.VisionConstants;
 import frc.robot.Robot;
@@ -94,7 +93,7 @@ public class Swerve extends TunerSwerveDrivetrain implements SelfChecked {
   private final SwerveDriveBrake _brakeRequest = new SwerveDriveBrake();
 
   // auton request for choreo / pose controller
-  private final ApplyFieldVelocity _fieldSpeedsRequest = new ApplyFieldVelocity();
+  private final ApplyFieldVelocity _fieldVelocitiesRequest = new ApplyFieldVelocity();
 
   @Logged(name = "Holonomic Controller")
   private final HolonomicController _holonomicController =
@@ -121,7 +120,7 @@ public class Swerve extends TunerSwerveDrivetrain implements SelfChecked {
   // volts/rad/s^2 for each individual drive motor in the correct order
   private final Tunable<double[]> _angularkAPerModule =
       DogLog.tunable("Calculator/Angular kA Per Module", new double[4]);
-  // percentage of max achievable speed and torque, leaving headroom for pose PID
+  // percentage of max achievable velocity and torque, leaving headroom for pose PID
   private final TunableDouble _headroom = DogLog.tunable("Calculator/Headroom", .8);
 
   private final SysIdSwerveTranslation _translationCharacterization = new SysIdSwerveTranslation();
@@ -210,8 +209,8 @@ public class Swerve extends TunerSwerveDrivetrain implements SelfChecked {
 
   private boolean _hasAppliedDriverPerspective = false;
 
-  // full-stick driver speeds; each teleop OpMode sets its own in start(). Starts at the safer
-  // testing caps so nothing drives at comp speed by accident.
+  // full-stick driver velocity; each teleop OpMode sets its own in start(). Starts at the safer
+  // testing caps so nothing drives at comp velocity by accident.
   @Logged(name = "Driver Translational Velocity")
   private double _driverTranslationalVelocity =
       SwerveConstants.testingTranslationalVelocity.in(MetersPerSecond);
@@ -224,8 +223,8 @@ public class Swerve extends TunerSwerveDrivetrain implements SelfChecked {
   private final LinearFilter _vyFilter = LinearFilter.movingAverage(5);
   private final LinearFilter _omegaFilter = LinearFilter.movingAverage(5);
 
-  @Logged(name = "Filtered Speeds")
-  private ChassisVelocities _filteredSpeeds = new ChassisVelocities();
+  @Logged(name = "Filtered Velocities")
+  private ChassisVelocities _filteredVelocities = new ChassisVelocities();
 
   // SystemCore's built-in IMU, logged beside the Pigeon to compare drift; not fused.
   // TODO: set the MountOrientation to how SystemCore is mounted on the robot
@@ -279,15 +278,15 @@ public class Swerve extends TunerSwerveDrivetrain implements SelfChecked {
         .withRotationalDeadband(SwerveConstants.rotationalDeadband);
 
     // closed loop vel always in auto
-    _fieldSpeedsRequest.withDriveRequestType(DriveRequestType.Velocity);
+    _fieldVelocitiesRequest.withDriveRequestType(DriveRequestType.Velocity);
 
     registerTelemetry(
         state -> {
           DogLog.log("Swerve/Pose", state.Pose);
           DogLog.log("Swerve/Raw Heading", state.RawHeading);
-          DogLog.log("Swerve/Speeds", state.Velocity);
+          DogLog.log("Swerve/Velocity", state.Velocity);
           DogLog.log(
-              "Swerve/Desired Speeds", getKinematics().toChassisVelocities(state.ModuleTargets));
+              "Swerve/Desired Velocity", getKinematics().toChassisVelocities(state.ModuleTargets));
           DogLog.log("Swerve/Module States", state.ModuleVelocities);
           DogLog.log("Swerve/Desired Module States", state.ModuleTargets);
 
@@ -529,14 +528,14 @@ public class Swerve extends TunerSwerveDrivetrain implements SelfChecked {
     _holonomicController.useFilteringTranslation(false);
     _holonomicController.useFilteringHeading(false);
 
-    ChassisVelocities desiredSpeeds = sample.getChassisSpeeds();
+    ChassisVelocities desiredVelocities = sample.getChassisSpeeds();
     Pose2d desiredPose = sample.getPose();
 
-    desiredSpeeds = _holonomicController.calculate(desiredSpeeds, desiredPose, getPose());
+    desiredVelocities = _holonomicController.calculate(desiredVelocities, desiredPose, getPose());
 
     setControl(
-        _fieldSpeedsRequest
-            .withVelocity(desiredSpeeds)
+        _fieldVelocitiesRequest
+            .withVelocity(desiredVelocities)
             .withWheelForceFeedforwardsX(sample.moduleForcesX())
             .withWheelForceFeedforwardsY(sample.moduleForcesY()));
   }
@@ -552,20 +551,20 @@ public class Swerve extends TunerSwerveDrivetrain implements SelfChecked {
     _holonomicController.useFilteringTranslation(false);
     _holonomicController.useFilteringHeading(true);
 
-    ChassisVelocities desiredSpeeds = sample.getChassisSpeeds();
+    ChassisVelocities desiredVelocities = sample.getChassisSpeeds();
 
-    desiredSpeeds.omega =
+    desiredVelocities.omega =
         MathUtil.inputModulus(
                 heading.getRadians() - _previousRotationSetpoint.getRadians(), -Math.PI, Math.PI)
             / Constants.robotPeriod.in(Seconds);
 
     // filter out spikes in heading derivative
-    desiredSpeeds.omega = _omegaFeedforwardFilter.calculate(desiredSpeeds.omega);
+    desiredVelocities.omega = _omegaFeedforwardFilter.calculate(desiredVelocities.omega);
     _previousRotationSetpoint = heading;
 
-    desiredSpeeds =
+    desiredVelocities =
         _holonomicController.calculate(
-            desiredSpeeds, new Pose2d(sample.x, sample.y, heading), getPose());
+            desiredVelocities, new Pose2d(sample.x, sample.y, heading), getPose());
 
     // assume shot heading second deriv is low (and choreo accel is low) and set alpha to 0
     Feedforwards sampleLinearForces =
@@ -574,8 +573,8 @@ public class Swerve extends TunerSwerveDrivetrain implements SelfChecked {
             .calculate(new ChassisAccelerations(sample.ax, sample.ay, 0));
 
     setControl(
-        _fieldSpeedsRequest
-            .withVelocity(desiredSpeeds)
+        _fieldVelocitiesRequest
+            .withVelocity(desiredVelocities)
             .withWheelForceFeedforwardsX(sampleLinearForces.x_newtons)
             .withWheelForceFeedforwardsY(sampleLinearForces.y_newtons));
   }
@@ -597,15 +596,15 @@ public class Swerve extends TunerSwerveDrivetrain implements SelfChecked {
           while (true) {
             _holonomicController.nextSetpoint(getHeading());
 
-            ChassisVelocities desiredSpeeds =
+            ChassisVelocities desiredVelocities =
                 _holonomicController.calculate(
-                    _holonomicController.getSetpointSpeeds(),
+                    _holonomicController.getSetpointVelocities(),
                     _holonomicController.getSetpointPose(),
                     getPose());
 
             setControl(
-                _fieldSpeedsRequest
-                    .withVelocity(desiredSpeeds)
+                _fieldVelocitiesRequest
+                    .withVelocity(desiredVelocities)
                     .withWheelForceFeedforwardsX(_holonomicController.getWheelForces().x_newtons)
                     .withWheelForceFeedforwardsY(_holonomicController.getWheelForces().y_newtons));
 
@@ -640,17 +639,17 @@ public class Swerve extends TunerSwerveDrivetrain implements SelfChecked {
     return (Utils.getCurrentTimeSeconds() - Timer.getMonotonicTimestamp()) + fpgaTimeSeconds;
   }
 
-  /** Wrapper for getting current robot-relative chassis speeds. */
+  /** Wrapper for getting current robot-relative chassis velocities. */
   public ChassisVelocities getChassisVelocities() {
     return getState().Velocity;
   }
 
-  /** Moving-average chassis speeds (robot-relative), for consumers that want less noise. */
+  /** Moving-average chassis velocities (robot-relative), for consumers that want less noise. */
   public ChassisVelocities getFilteredChassisVelocities() {
-    return _filteredSpeeds;
+    return _filteredVelocities;
   }
 
-  /** Sets the driver's full-stick speeds. Teleop OpModes call this from start(). */
+  /** Sets the driver's full-stick velocities. Teleop OpModes call this from start(). */
   public void setDriverVelocities(LinearVelocity translational, AngularVelocity angular) {
     _driverTranslationalVelocity = translational.in(MetersPerSecond);
     _driverAngularVelocity = angular.in(RadiansPerSecond);
@@ -714,22 +713,23 @@ public class Swerve extends TunerSwerveDrivetrain implements SelfChecked {
   /**
    * Whether vision may correct heading: only from a 2+ tag solve (a single-tag PnP heading is noisy
    * and ambiguous; MegaTag2's is our own gyro fed back), and only while disabled or nearly still.
-   * Raw speeds catch motion starting, filtered speeds catch the blur just after stopping.
+   * Raw velocities catch motion starting, filtered velocities catch the blur just after stopping.
    */
   static boolean visionMayCorrectHeading(
       VisionPoseEstimate estimate,
       boolean disabled,
-      ChassisVelocities rawSpeeds,
-      ChassisVelocities filteredSpeeds) {
+      ChassisVelocities rawVelocities,
+      ChassisVelocities filteredVelocities) {
     if (estimate.detectedTags().length < 2) return false;
     if (disabled) return true;
-    return isNearlyStill(rawSpeeds) && isNearlyStill(filteredSpeeds);
+    return isNearlyStill(rawVelocities) && isNearlyStill(filteredVelocities);
   }
 
-  private static boolean isNearlyStill(ChassisVelocities speeds) {
-    return Math.hypot(speeds.vx, speeds.vy)
+  private static boolean isNearlyStill(ChassisVelocities velocities) {
+    return Math.hypot(velocities.vx, velocities.vy)
             < VisionConstants.headingMaxLinearVelocity.in(MetersPerSecond)
-        && Math.abs(speeds.omega) < VisionConstants.headingMaxAngularVelocity.in(RadiansPerSecond);
+        && Math.abs(velocities.omega)
+            < VisionConstants.headingMaxAngularVelocity.in(RadiansPerSecond);
   }
 
   // logs the SystemCore IMU next to the Pigeon. The IMU's yaw wrap isn't documented, so full turns
@@ -761,12 +761,12 @@ public class Swerve extends TunerSwerveDrivetrain implements SelfChecked {
     updateVisionPoseEstimates();
     logOnboardImu();
 
-    var speeds = getState().Velocity;
-    _filteredSpeeds =
+    var velocities = getState().Velocity;
+    _filteredVelocities =
         new ChassisVelocities(
-            _vxFilter.calculate(speeds.vx),
-            _vyFilter.calculate(speeds.vy),
-            _omegaFilter.calculate(speeds.omega));
+            _vxFilter.calculate(velocities.vx),
+            _vyFilter.calculate(velocities.vy),
+            _omegaFilter.calculate(velocities.omega));
 
     if (!_hasAppliedDriverPerspective || RobotState.isDisabled()) {
       MatchState.getAlliance()
@@ -795,7 +795,7 @@ public class Swerve extends TunerSwerveDrivetrain implements SelfChecked {
             var stdDevs = e.stdDevs();
             double thetaStdDevs =
                 visionMayCorrectHeading(
-                        e, RobotState.isDisabled(), getState().Velocity, _filteredSpeeds)
+                        e, RobotState.isDisabled(), getState().Velocity, _filteredVelocities)
                     ? stdDevs[2]
                     : VisionPoseEstimator.IGNORED_STD_DEV;
             addVisionMeasurement(
@@ -818,7 +818,8 @@ public class Swerve extends TunerSwerveDrivetrain implements SelfChecked {
 
   /** Calculates the chassis MOI given angular chassis kA in volts/rad/s^2 per each module. */
   public Command calculateMOI() {
-    final DCMotor driveMotor = MotorConstants.krakenX60;
+    final DCMotor driveMotor =
+        DCMotor.getKrakenX60Foc(1); // use Foc if we are using torqueCurrentFoc
 
     // no requirements: it only reads the drivetrain (utility OpModes run it after Enable)
     return Command.noRequirements(
@@ -844,18 +845,18 @@ public class Swerve extends TunerSwerveDrivetrain implements SelfChecked {
   }
 
   /**
-   * Calculate the drive motor max speed and torque accounting for pose PID headroom and stator
+   * Calculate the drive motor max velocity and torque accounting for pose PID headroom and stator
    * current limit.
    */
-  public Command calculateMotorMaxSpeedAndTorque() {
-    final DCMotor driveMotor = MotorConstants.krakenX60;
+  public Command calculateMotorMaxVelocityAndTorque() {
+    final DCMotor driveMotor = DCMotor.getKrakenX60Foc(1);
 
     final CurrentLimitsConfigs currentLimitsConfigs = new CurrentLimitsConfigs();
 
     // no requirements: it only reads the drive motor configs (utility OpModes run it after Enable)
     return Command.noRequirements(
             co -> {
-              double maxSpeed =
+              double maxVelocity =
                   Units.radiansPerSecondToRotationsPerMinute(
                       driveMotor.freeSpeed * _headroom.get());
 
@@ -882,10 +883,10 @@ public class Swerve extends TunerSwerveDrivetrain implements SelfChecked {
               maxTorque /= 4;
 
               FaultLogger.report(
-                  "Motor Max Speed (rpm): " + maxSpeed + ", Motor Max Torque: " + maxTorque,
+                  "Motor Max Velocity (rpm): " + maxVelocity + ", Motor Max Torque: " + maxTorque,
                   FaultType.INFO);
             })
-        .named("Calculate Motor Max Speed And Torque");
+        .named("Calculate Motor Max Velocity And Torque");
   }
 
   // returns the distance traveled by each individual drive wheel in radians
@@ -971,10 +972,10 @@ public class Swerve extends TunerSwerveDrivetrain implements SelfChecked {
           // Reset acceleration limiter
           limiter.reset(0.0);
 
-          // Turn in place, accelerating up to full speed
+          // Turn in place, accelerating up to max velocity
           while (true) {
-            double speed = limiter.calculate(angularVelocity.in(RadiansPerSecond));
-            setControl(_fieldSpeedsRequest.withVelocity(new ChassisVelocities(0, 0, speed)));
+            double velocity = limiter.calculate(angularVelocity.in(RadiansPerSecond));
+            setControl(_fieldVelocitiesRequest.withVelocity(new ChassisVelocities(0, 0, velocity)));
 
             co.yield();
           }

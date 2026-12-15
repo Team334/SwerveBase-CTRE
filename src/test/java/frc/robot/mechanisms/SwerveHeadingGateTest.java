@@ -33,7 +33,7 @@ public class SwerveHeadingGateTest {
   }
 
   @Test
-  void fullSpeedStraightIsNotStill() {
+  void fullVelocityStraightIsNotStill() {
     // a yaw-rate-only gate would let this through
     var straight = new ChassisVelocities(4, 0, 0);
     assertFalse(Swerve.visionMayCorrectHeading(estimate(1, 2), false, straight, straight));
