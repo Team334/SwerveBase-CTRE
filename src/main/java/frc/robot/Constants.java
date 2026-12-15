@@ -71,6 +71,10 @@ public final class Constants {
     // TODO: confirm which SystemCore CAN bus the PDH is wired to
     public static final CANPort pdhBus = CANPort.CAN_S0;
     public static final int pdhId = 1; // REV PDH default CAN ID (CTRE PDP is 0)
+
+    // TODO: confirm the SystemCore Smart I/O channel number and the strip's LED count
+    public static final int ledChannel = 0;
+    public static final int ledCount = 60;
   }
 
   public static class MotorConstants {

@@ -14,6 +14,7 @@ import frc.lib.fault.FaultLogger;
 import frc.robot.Constants.Ports;
 import frc.robot.commands.Autos;
 import frc.robot.generated.TunerConstants;
+import frc.robot.mechanisms.Leds;
 import frc.robot.mechanisms.Swerve;
 import org.wpilib.backend.DataLogTelemetryBackend;
 import org.wpilib.command3.Scheduler;
@@ -44,6 +45,8 @@ public class Robot extends OpModeRobot {
   // mechanisms
   @Logged(name = "Swerve")
   private final Swerve _swerve = TunerConstants.createDrivetrain();
+
+  private final Leds _Leds = new Leds();
 
   private final Autos _autos = new Autos(_swerve);
 
