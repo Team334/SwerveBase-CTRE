@@ -28,18 +28,64 @@ reach one, ask the drivetrain: `getModule(0).getDriveMotor()`, `getSteerMotor()`
 
 ## CAN buses and `CANBus`
 
-CAN is the two-wire network the devices share. Each device has an ID (set in
-[Phoenix Tuner X](tuner-x.md)) that must be unique among devices of its type on its bus.
+A **CAN bus** (Controller Area Network) is a twisted pair of signal wires, CAN High and CAN Low,
+shared by a group of devices. When a CANcoder sends its angle, every device on that bus sees the
+message, called a *frame*. Each device uses the frames it needs. Set each Phoenix device's ID in
+[Phoenix Tuner X](tuner-x.md). IDs must be unique among devices of the same type on the same bus.
 
-In 26.70, every device constructor needs a `CANBus`. The jar has only `TalonFX(int, CANBus)`,
-`CANcoder(int, CANBus)` and `Pigeon2(int, CANBus)`. The 2026 constructors that took only an ID or a
-bus name `String` are gone; CTRE's 2026 changelog said 2027 would require an explicit bus.
+Teams sometimes call the wiring a **CAN loop**. Wire it as a line from one device to the next,
+with one 120 Ω resistor across High and Low at each physical end. Leave the two ends separate.
+A built-in terminator counts toward the two. For example, if the CANivore sits at one end, its
+terminator can be enabled in Tuner X. [Chief Delphi CAN wiring overview][can-basics] ·
+[CTRE termination settings][can-termination]
 
-| You write | You get |
+### CAN 2.0 and CAN FD
+
+| On an FRC robot | CAN 2.0 (Classic CAN) | CAN FD (CAN with Flexible Data Rate) |
+|---|---|---|
+| Data in one frame | Up to 8 bytes | Up to 64 bytes |
+| Bit rate | 1 Mbit/s throughout the frame | Devices decide who sends next at the nominal rate (arbitration). The sender can then switch to a faster rate for the data. |
+| Example | The roboRIO's built-in CAN port or a SystemCore port in classic mode | A SystemCore port configured for 5 Mbit/s FD, or a CANivore with compatible CTRE devices at 10 Mbit/s FD |
+
+Larger frames and a faster data phase leave more time on the wire for other updates. That matters
+on swerve, where wheel positions and gyro readings arrive many times per second.
+[Bosch CAN FD overview][can-fd] · [Chief Delphi CAN wiring overview][can-basics]
+
+**Can a PDH share the swerve bus?** A REV Power Distribution Hub (PDH) running classic-only firmware can share a
+classic bus with FD-capable devices when everyone sends classic frames at 1 Mbit/s. Keep the PDH
+on a separate classic bus if swerve uses FD. Devices don't negotiate a common speed. A classic-only
+device that sees an FD frame, or an FD device set to the wrong data rate, can transmit an error
+frame. Repeated errors can interrupt communication for the entire bus, including the drive motors.
+[Chief Delphi explanation of mixed buses][can-compat]
+
+### Choosing a bus on SystemCore
+
+SystemCore has five independent onboard CAN ports. They start in classic mode. With
+the 2027 WPILib bus-mode update, enabling 5 Mbit/s FD on a port also switches its periodic
+heartbeat to an FD frame. A classic-only device on that port can therefore cause errors even
+before you command a motor. If the robot uses MotionCore, reserve `CAN_S0` for its dedicated
+8 Mbit/s link. Verify support for the chosen data rate in the installed WPILib, vendor library
+and device firmware before moving a mechanism onto native FD.
+[WPILib bus-mode change][wpilib-can-mode] · [SystemCore compatibility details][can-compat]
+
+A **CANivore** is CTRE's USB-to-CAN-FD adapter. It creates a separate bus for supported CTRE
+devices. Plugging it into USB leaves the controller's onboard buses and their devices independent.
+FIRST's rule preview allows the CANivore to add a bus in 2027. For 2028, FIRST plans to require
+buses to originate on SystemCore, while allowing a CANivore as a node.
+[CTRE CANivore][canivore] · [FIRST rule preview][canivore-rules]
+
+### How this repo selects the swerve bus
+
+In Phoenix 6 `26.70.0-alpha-2`, construct a TalonFX with `new TalonFX(id, bus)`. CANcoder and
+Pigeon2 use the same pattern. Code upgrading from 2026 must pass an explicit `CANBus` instead
+of passing only an ID or a bus name string. The `CANBus` selects the interface the device is wired to.
+Setting a native port's operating mode is a separate operation. [Phoenix 6 CANBus API][phoenix-canbus]
+
+| You write | Phoenix selects |
 |---|---|
-| `new CANBus()` | The system default: `can_s2` on SystemCore, `*` (any CANivore) on Windows |
-| `new CANBus(CANPort.CAN_S0)` | One of SystemCore's built-in buses, `can_s0` to `can_s4` (`CANPort` is WPILib's `org.wpilib.hardware.bus.CANPort`) |
-| `new CANBus("swerve")` | A CANivore (CTRE's USB-to-CAN-FD adapter) with that name or serial number |
+| `new CANBus()` | The system default, `can_s2` on SystemCore or `*` (any CANivore) on Windows |
+| `new CANBus(CANPort.CAN_S1)` | SystemCore's onboard `can_s1` bus. Use the `CANPort` value for the physical port, from `CAN_S0` through `CAN_S4`. Import `org.wpilib.hardware.bus.CANPort`. |
+| `new CANBus("swerve")` | The CANivore named `swerve` in Tuner X. A CANivore serial number also works. |
 
 `TunerConstants` puts the whole drivetrain on one bus:
 
@@ -55,14 +101,26 @@ public static final SwerveDrivetrainConstants DrivetrainConstants =
         .withPigeon2Configs(pigeonConfigs);
 ```
 
-`"swerve"` isn't a SystemCore bus name, so Phoenix treats it as a CANivore name. The bus speed
-matters: CTRE's odometry runs at 250 Hz by default on CAN FD and 100 Hz on CAN 2.0. This repo asks
-for 250 Hz (`SwerveConstants.odometryFrequency`).
+!!! tip "Check the bus before the first drive"
+    Select `swerve` in Tuner X and count **8 TalonFX motor controllers, 4 CANcoders and 1 Pigeon**.
+    All 13 must appear on that bus. If they're on a native port, set `kCANBus` to the matching
+    `CANPort`. To check whether Phoenix sees FD, read `TunerConstants.kCANBus.isNetworkFD()`.
 
-!!! warning "Unverified"
-    CTRE's website doesn't yet document CANivore use on SystemCore. Before the first drive, open
-    Tuner X and confirm the CANivore is named exactly `swerve` and all 13 swerve devices appear on
-    it. If they're wired to a built-in port instead, use `new CANBus(CANPort.CAN_Sx)`.
+CTRE's default odometry rate is **250 Hz on FD** and **100 Hz on classic CAN** when you leave
+the rate unspecified or set it to zero. Team 334 explicitly requests 250 Hz with
+`SwerveConstants.odometryFrequency`. That sets how often odometry runs. If you move swerve to
+classic CAN, revisit the requested rate and check bus utilization and failed odometry reads.
+[CTRE swerve API][swerve-odometry]
+
+[can-basics]: https://www.chiefdelphi.com/t/what-is-a-can-bus-can-loop-can-fd-and-canivore-and-how-do-they-work/527056
+[can-termination]: https://v6.docs.ctr-electronics.com/en/latest/docs/canivore/canivore-config.html
+[can-fd]: https://www.bosch-semiconductors.com/products/ip-modules/can-protocols/can-fd/
+[can-compat]: https://www.chiefdelphi.com/t/can-fd-and-can-2-0-compatibility-can-topology-question/527023/5
+[wpilib-can-mode]: https://github.com/wpilibsuite/allwpilib/pull/9837
+[canivore]: https://store.ctr-electronics.com/products/canivore
+[canivore-rules]: https://www.firstinspires.org/community-blog/2026-event-robot-rule-preview-for-2027-season-part-1
+[phoenix-canbus]: https://api.ctr-electronics.com/phoenix6/latest/java/com/ctre/phoenix6/CANBus.html
+[swerve-odometry]: https://api.ctr-electronics.com/phoenix6/latest/java/com/ctre/phoenix6/swerve/SwerveDrivetrain.html
 
 ## Configs
 
