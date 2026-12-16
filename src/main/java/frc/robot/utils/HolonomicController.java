@@ -1,23 +1,24 @@
 package frc.robot.utils;
 
-import static edu.wpi.first.units.Units.*;
+import static org.wpilib.units.Units.*;
 
 import com.ctre.phoenix6.swerve.utility.WheelForceCalculator;
 import com.ctre.phoenix6.swerve.utility.WheelForceCalculator.Feedforwards;
 import dev.doglog.DogLog;
-import edu.wpi.first.epilogue.Logged;
-import edu.wpi.first.math.VecBuilder;
-import edu.wpi.first.math.Vector;
-import edu.wpi.first.math.controller.ProfiledPIDController;
-import edu.wpi.first.math.geometry.Pose2d;
-import edu.wpi.first.math.geometry.Rotation2d;
-import edu.wpi.first.math.geometry.Translation2d;
-import edu.wpi.first.math.kinematics.ChassisSpeeds;
-import edu.wpi.first.math.numbers.N2;
-import edu.wpi.first.math.trajectory.TrapezoidProfile.Constraints;
 import frc.lib.math.FilteredPIDController;
 import frc.robot.Constants;
 import frc.robot.Constants.SwerveConstants;
+import org.wpilib.epilogue.Logged;
+import org.wpilib.math.controller.ProfiledPIDController;
+import org.wpilib.math.geometry.Pose2d;
+import org.wpilib.math.geometry.Rotation2d;
+import org.wpilib.math.geometry.Translation2d;
+import org.wpilib.math.kinematics.ChassisVelocities;
+import org.wpilib.math.linalg.VecBuilder;
+import org.wpilib.math.linalg.Vector;
+import org.wpilib.math.numbers.N2;
+import org.wpilib.math.trajectory.TrapezoidProfile.Constraints;
+import org.wpilib.tunable.TunableDouble;
 
 /**
  * Combines two things that both bring the chassis toward a desired pose: a motion-profiled
@@ -48,7 +49,7 @@ public class HolonomicController {
 
   private Vector<N2> _translationDirection = VecBuilder.fill(0, 0);
 
-  private Pose2d _startPose = Pose2d.kZero;
+  private Pose2d _startPose = Pose2d.ZERO;
 
   private final FilteredPIDController _xController =
       new FilteredPIDController(
@@ -70,17 +71,40 @@ public class HolonomicController {
           Constants.robotPeriod.in(Seconds),
           0.1);
 
-  // reused instead of allocating a new ChassisSpeeds every call
-  private final ChassisSpeeds _pidSpeeds = new ChassisSpeeds();
-  private final ChassisSpeeds _zeroSpeeds = new ChassisSpeeds();
+  private final TunableDouble _translationkP =
+      DogLog.tunable(
+          "Tuning/Pose Translation kP",
+          SwerveConstants.poseTranslationalkP.in(MetersPerSecond.per(Meter)));
+  private final TunableDouble _translationkD =
+      DogLog.tunable(
+          "Tuning/Pose Translation kD",
+          SwerveConstants.poseTranslationalkD.in(MetersPerSecond.per(MetersPerSecond)));
+  private final TunableDouble _rotationkP =
+      DogLog.tunable(
+          "Tuning/Pose Rotation kP",
+          SwerveConstants.poseRotationkP.in(RadiansPerSecond.per(Radian)));
+  private final TunableDouble _rotationkD =
+      DogLog.tunable(
+          "Tuning/Pose Rotation kD",
+          SwerveConstants.poseRotationkD.in(RadiansPerSecond.per(RadiansPerSecond)));
+
+  // last gains applied to the controllers, so setPID only runs on change
+  private double _appliedTranslationkP = _translationkP.get();
+  private double _appliedTranslationkD = _translationkD.get();
+  private double _appliedRotationkP = _rotationkP.get();
+  private double _appliedRotationkD = _rotationkD.get();
+
+  // reused instead of allocating a new ChassisVelocities every call
+  private final ChassisVelocities _pidVelocities = new ChassisVelocities();
+  private final ChassisVelocities _zeroVelocities = new ChassisVelocities();
 
   private final WheelForceCalculator _wheelForceCalculator;
   private Feedforwards _wheelForces = new Feedforwards(4);
 
-  private ChassisSpeeds _setpointSpeeds = new ChassisSpeeds();
-  private Pose2d _setpointPose = Pose2d.kZero;
+  private ChassisVelocities _setpointVelocities = new ChassisVelocities();
+  private Pose2d _setpointPose = Pose2d.ZERO;
 
-  private ChassisSpeeds _prevSetpointSpeeds = new ChassisSpeeds();
+  private ChassisVelocities _prevSetpointVelocity = new ChassisVelocities();
 
   /**
    * Creates a new HolonomicController.
@@ -137,9 +161,9 @@ public class HolonomicController {
     return _wheelForces;
   }
 
-  /** Profile setpoint speeds. */
-  public ChassisSpeeds getSetpointSpeeds() {
-    return _setpointSpeeds;
+  /** Profile setpoint velocities. */
+  public ChassisVelocities getSetpointVelocities() {
+    return _setpointVelocities;
   }
 
   /** Profile setpoint pose. */
@@ -158,9 +182,9 @@ public class HolonomicController {
    *
    * @param currentPose The current pose.
    * @param goalPose The goal pose.
-   * @param currentSpeeds The current field-relative speeds of the chassis.
+   * @param currentVelocities The current field-relative velocities of the chassis.
    */
-  public void reset(Pose2d currentPose, Pose2d goalPose, ChassisSpeeds currentSpeeds) {
+  public void reset(Pose2d currentPose, Pose2d goalPose, ChassisVelocities currentVelocities) {
     if (!SwerveConstants.ignorePoseTolerance) {
       // if the goal pose is very close to current pose on a certain axis, don't move on that axis
       Translation2d translationError =
@@ -194,37 +218,34 @@ public class HolonomicController {
 
     if (_translationDirection.norm() == 0) {
       // if the goal translation IS the starting translation:
-      // 1) if current translational speeds is not 0, direction is antiparallel to speeds
-      // 2) if current translational speeds is 0, profile will also be empty, so an arbitrary
+      // 1) if current translational velocities is not 0, direction is antiparallel to velocities
+      // 2) if current translational velocities is 0, profile will also be empty, so an arbitrary
       // direction is used
       _translationDirection =
-          (currentSpeeds.vxMetersPerSecond == 0 && currentSpeeds.vyMetersPerSecond == 0)
+          (currentVelocities.vx == 0 && currentVelocities.vy == 0)
               ? VecBuilder.fill(1, 0)
-              : VecBuilder.fill(currentSpeeds.vxMetersPerSecond, currentSpeeds.vyMetersPerSecond)
-                  .times(-1);
+              : VecBuilder.fill(currentVelocities.vx, currentVelocities.vy).times(-1);
     }
 
     // reset profile setpoints
     _translationProfile.reset(
         0,
-        _translationDirection.dot(
-                VecBuilder.fill(currentSpeeds.vxMetersPerSecond, currentSpeeds.vyMetersPerSecond))
+        _translationDirection.dot(VecBuilder.fill(currentVelocities.vx, currentVelocities.vy))
             / _translationDirection.norm());
 
-    _headingProfile.reset(
-        currentPose.getRotation().getRadians(), currentSpeeds.omegaRadiansPerSecond);
+    _headingProfile.reset(currentPose.getRotation().getRadians(), currentVelocities.omega);
 
-    _setpointSpeeds = currentSpeeds;
+    _setpointVelocities = currentVelocities;
     _setpointPose = currentPose;
 
-    _prevSetpointSpeeds = _setpointSpeeds;
+    _prevSetpointVelocity = _setpointVelocities;
 
     _startPose = currentPose;
   }
 
   /**
-   * Samples the motion profiles at the next setpoint, updating {@link #getSetpointSpeeds()}, {@link
-   * #getSetpointPose()}, and {@link #getWheelForces()}.
+   * Samples the motion profiles at the next setpoint, updating {@link #getSetpointVelocities()},
+   * {@link #getSetpointPose()}, and {@link #getWheelForces()}.
    *
    * @param currentHeading The current heading, needed for heading profile continuous-input
    *     calculations.
@@ -245,39 +266,56 @@ public class HolonomicController {
             _startPose.getY() + setpointPosition.get(1),
             new Rotation2d(_headingProfile.getSetpoint().position));
 
-    _setpointSpeeds.vxMetersPerSecond = setpointVelocity.get(0);
-    _setpointSpeeds.vyMetersPerSecond = setpointVelocity.get(1);
-    _setpointSpeeds.omegaRadiansPerSecond = _headingProfile.getSetpoint().velocity;
+    _setpointVelocities.vx = setpointVelocity.get(0);
+    _setpointVelocities.vy = setpointVelocity.get(1);
+    _setpointVelocities.omega = _headingProfile.getSetpoint().velocity;
 
     _wheelForces =
         _wheelForceCalculator.calculate(
-            Constants.robotPeriod.in(Seconds), _prevSetpointSpeeds, _setpointSpeeds);
+            Constants.robotPeriod.in(Seconds), _prevSetpointVelocity, _setpointVelocities);
 
-    _prevSetpointSpeeds = _setpointSpeeds;
+    _prevSetpointVelocity = _setpointVelocities;
   }
 
   /**
-   * Finds field-relative chassis speeds that bring the chassis closer to the desired pose, with no
-   * base speed to build on top of.
+   * Finds field-relative chassis velocities that bring the chassis closer to the desired pose, with
+   * no base velocities to build on top of.
    *
    * @param desiredPose The desired pose.
    * @param currentPose The current pose.
-   * @return New field-relative speeds.
+   * @return New field-relative velocities.
    */
-  public ChassisSpeeds calculate(Pose2d desiredPose, Pose2d currentPose) {
-    return calculate(_zeroSpeeds, desiredPose, currentPose);
+  public ChassisVelocities calculate(Pose2d desiredPose, Pose2d currentPose) {
+    return calculate(_zeroVelocities, desiredPose, currentPose);
   }
 
   /**
-   * Modifies some base field-relative chassis speeds the chassis is currently traveling at to bring
-   * it closer to the desired pose.
+   * Modifies some base field-relative chassis velocities the chassis is currently traveling at to
+   * bring it closer to the desired pose.
    *
-   * @param baseSpeeds The field-relative speed the chassis is already traveling at.
+   * @param baseVelocities The field-relative velocities the chassis is already traveling at.
    * @param desiredPose The desired pose.
    * @param currentPose The current pose.
-   * @return New field-relative speeds.
+   * @return New field-relative velocities.
    */
-  public ChassisSpeeds calculate(ChassisSpeeds baseSpeeds, Pose2d desiredPose, Pose2d currentPose) {
+  public ChassisVelocities calculate(
+      ChassisVelocities baseVelocities, Pose2d desiredPose, Pose2d currentPose) {
+    double translationkP = _translationkP.get();
+    double translationkD = _translationkD.get();
+    if (translationkP != _appliedTranslationkP || translationkD != _appliedTranslationkD) {
+      _xController.setPID(translationkP, translationkD);
+      _yController.setPID(translationkP, translationkD);
+      _appliedTranslationkP = translationkP;
+      _appliedTranslationkD = translationkD;
+    }
+    double rotationkP = _rotationkP.get();
+    double rotationkD = _rotationkD.get();
+    if (rotationkP != _appliedRotationkP || rotationkD != _appliedRotationkD) {
+      _headingController.setPID(rotationkP, rotationkD);
+      _appliedRotationkP = rotationkP;
+      _appliedRotationkD = rotationkD;
+    }
+
     DogLog.log("Swerve/Holonomic Controller/Controller Desired Pose", desiredPose);
     DogLog.log("Swerve/Holonomic Controller/Controller Actual Pose", currentPose);
 
@@ -301,17 +339,17 @@ public class HolonomicController {
               : _headingController.calculate(
                   currentPose.getRotation().getRadians(), desiredPose.getRotation().getRadians());
 
-      _pidSpeeds.vxMetersPerSecond = velX;
-      _pidSpeeds.vyMetersPerSecond = velY;
-      _pidSpeeds.omegaRadiansPerSecond = velOmega;
+      _pidVelocities.vx = velX;
+      _pidVelocities.vy = velY;
+      _pidVelocities.omega = velOmega;
     } else {
-      _pidSpeeds.vxMetersPerSecond = _xController.calculate(currentPose.getX(), desiredPose.getX());
-      _pidSpeeds.vyMetersPerSecond = _yController.calculate(currentPose.getY(), desiredPose.getY());
-      _pidSpeeds.omegaRadiansPerSecond =
+      _pidVelocities.vx = _xController.calculate(currentPose.getX(), desiredPose.getX());
+      _pidVelocities.vy = _yController.calculate(currentPose.getY(), desiredPose.getY());
+      _pidVelocities.omega =
           _headingController.calculate(
               currentPose.getRotation().getRadians(), desiredPose.getRotation().getRadians());
     }
 
-    return baseSpeeds.plus(_pidSpeeds);
+    return baseVelocities.plus(_pidVelocities);
   }
 }

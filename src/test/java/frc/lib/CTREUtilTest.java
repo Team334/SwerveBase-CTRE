@@ -3,6 +3,7 @@ package frc.lib;
 import static frc.lib.util.UnitTestingUtil.*;
 import static org.junit.jupiter.api.Assertions.*;
 
+import com.ctre.phoenix6.CANBus;
 import com.ctre.phoenix6.StatusCode;
 import com.ctre.phoenix6.hardware.CANcoder;
 import com.ctre.phoenix6.hardware.Pigeon2;
@@ -24,9 +25,9 @@ public class CTREUtilTest {
   public void setup() {
     setupTests();
 
-    _motor = new TalonFX(1);
-    _gyro = new Pigeon2(2);
-    _encoder = new CANcoder(3);
+    _motor = new TalonFX(1, new CANBus());
+    _gyro = new Pigeon2(2, new CANBus());
+    _encoder = new CANcoder(3, new CANBus());
   }
 
   @AfterEach

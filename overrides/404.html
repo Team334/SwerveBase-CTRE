@@ -1,0 +1,26 @@
+{% extends "main.html" %}
+
+{% block htmltitle %}
+  <title>404 · Off the path | {{ config.site_name }}</title>
+{% endblock %}
+
+{% block content %}
+  <section class="team334-404" aria-labelledby="team334-404-title">
+    <div class="team334-404__copy">
+      <span class="team334-404__number">404</span>
+      <h1 id="team334-404-title">Off the path.</h1>
+      <p>The page you’re looking for may have moved. Head back to the docs to find your next waypoint.</p>
+      <a class="md-button md-button--primary" href="{{ '' | url }}">Back to the docs</a>
+    </div>
+
+    <div class="team334-404__visual" data-swerve-route hidden>
+      <canvas width="880" height="608" aria-hidden="true"></canvas>
+      <button type="button" class="team334-404__replay" hidden></button>
+    </div>
+  </section>
+{% endblock %}
+
+{% block scripts %}
+  {{ super() }}
+  <script src="{{ 'assets/js/team334-404.js' | url }}" defer></script>
+{% endblock %}
